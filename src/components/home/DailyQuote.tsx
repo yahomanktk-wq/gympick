@@ -14,6 +14,11 @@ import {
 } from '../../lib/quotes/dailyQuote';
 
 const AUTO_NEXT_MS = 10_000;
+
+/** '...다. ...다!' → 문장 단위 배열 (마침표·느낌표·물음표 뒤 공백에서 나눔) */
+function splitSentences(body: string): string[] {
+  return body.replace(/([.!?])\s+/g, '$1\n').split('\n').map(s => s.trim()).filter(Boolean);
+}
 const FADE_MS = 180;
 
 export default function DailyQuote() {
@@ -73,12 +78,15 @@ export default function DailyQuote() {
       accessibilityLabel={`오늘의 명언. ${quote.body}${speaker ? ` ${speaker}` : ''}. 탭하면 다른 명언`}
     >
       <Animated.View style={[st.inner, { opacity }]}>
-        {/* 2026-11-29: 단어 중간에서 줄이 끊기지 않도록 단어 단위로 배치 */}
-        <View style={st.bodyRow}>
-          {quote.body.split(/\s+/).filter(Boolean).map((w, i) => (
-            <Text key={i} style={st.body}>{w}</Text>
-          ))}
-        </View>
+        {/* 2026-11-29: 단어 중간에서 줄이 끊기지 않도록 단어 단위로 배치
+            2026-11-30: 문장마다 새 줄로 시작 — 한 단어만 다음 줄로 넘어가는 어색한 줄바꿈 방지 */}
+        {splitSentences(quote.body).map((sentence, si) => (
+          <View key={si} style={st.bodyRow}>
+            {sentence.split(/\s+/).filter(Boolean).map((w, i) => (
+              <Text key={i} style={st.body}>{w}</Text>
+            ))}
+          </View>
+        ))}
         {speaker && <Text style={st.speaker} numberOfLines={1}>- {speaker} -</Text>}
       </Animated.View>
     </Pressable>

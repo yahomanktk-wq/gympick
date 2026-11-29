@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   Platform,
   KeyboardAvoidingView,
+  Dimensions,
 } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -70,9 +71,15 @@ const ACHIEVEMENTS = [
   { id: '6', icon: 'medal',   label: '센추리 클럽',  earned: false },
 ];
 
-// 2026-11-30: 비로그인 로그인 화면 슬로건·로고 높이
+// 2026-11-30: 비로그인 로그인 화면 슬로건·로고·제목 크기
+// 로고(가로:세로 ≈ 10:1)와 '에 오신 걸 환영해요'(9자)가 한 줄에 잘리지 않도록 화면 폭으로 계산한다.
 const GUEST_SLOGAN = '머신으로 찾고, 머신으로 기록하세요.';
-const GUEST_LOGO_H = 19;
+const GUEST_TITLE_FS = 22;
+const GUEST_LOGO_H = Math.max(10, Math.min(16, Math.floor(
+  (Dimensions.get('window').width - 64 - GUEST_TITLE_FS * 9 * 0.92 - 4) / 10,
+)));
+const GUEST_ICON = require('../assets/profile/guest_flag.png');
+const GUEST_ICON_SIZE = 240;
 
 type SettingItem = { icon: IoniconName; label: string; toggle?: boolean; danger?: boolean; privacy?: boolean; splitSetup?: boolean; deleteAccount?: boolean; inquiry?: boolean; myRequests?: boolean; blockedUsers?: boolean; ptRequests?: boolean };
 
@@ -900,15 +907,16 @@ export default function ProfileScreen() {
       <SafeAreaView style={styles.safe}>
         <StatusBar barStyle="light-content" backgroundColor={C.bg} />
         <View style={styles.guestContainer}>
-          <View style={styles.guestIconRing}>
-            <Ionicons name="barbell" size={36} color={C.accent} />
+          {/* 2026-11-30: 3D GYMPICK 깃발을 크게, 깃대 끝만 제목 뒤로 살짝 겹치게 배치 */}
+          <View style={styles.guestHero}>
+            <ExpoImage source={GUEST_ICON} style={styles.guestIcon3d} contentFit="contain" pointerEvents="none" />
+            {/* 'GymPick' 글자 → 로고, 안내 문구 → 슬로건 */}
+            <View style={styles.guestTitleRow}>
+              <GymPickLogo color={C.text} height={GUEST_LOGO_H} />
+              <Text style={styles.guestTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>에 오신 걸 환영해요</Text>
+            </View>
+            <Text style={styles.guestDesc}>{GUEST_SLOGAN}</Text>
           </View>
-          {/* 2026-11-30: 'GymPick' 글자 → 로고, 안내 문구 → 슬로건 */}
-          <View style={styles.guestTitleRow}>
-            <GymPickLogo color={C.text} height={GUEST_LOGO_H} />
-            <Text style={styles.guestTitle}>에 오신 걸 환영해요</Text>
-          </View>
-          <Text style={styles.guestDesc}>{GUEST_SLOGAN}</Text>
           <TouchableOpacity
             style={styles.guestSignInBtn}
             activeOpacity={0.85}
@@ -1604,7 +1612,15 @@ const styles = StyleSheet.create({
     marginBottom:    24,
   },
   guestTitleRow:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginBottom: 12 },
-  guestTitle:     { fontSize: 26, fontWeight: '900', color: C.text, letterSpacing: -0.5, textAlign: 'center' },
+  guestTitle:     { fontSize: GUEST_TITLE_FS, fontWeight: '900', color: C.text, letterSpacing: -0.5, textAlign: 'center', flexShrink: 1 },
+  // 깃발(GUEST_ICON_SIZE)은 제목 위에 두고, 아래쪽 깃대 끝(약 12%)만 제목 뒤로 겹친다.
+  guestHero:      { alignSelf: 'stretch', alignItems: 'center', paddingTop: GUEST_ICON_SIZE * 0.88 },
+  guestIcon3d:    {
+    position: 'absolute',
+    top:      0,
+    width:    GUEST_ICON_SIZE,
+    height:   GUEST_ICON_SIZE,
+  },
   guestDesc:      { fontSize: 14, color: C.textSub, textAlign: 'center', lineHeight: 21, marginBottom: 32 },
   guestSignInBtn: {
     alignSelf: 'stretch',
