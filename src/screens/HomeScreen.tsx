@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { C, R } from '../theme';
-import { cardPadH, screenPad } from '../theme/responsive';
+import { C } from '../theme';
+import { screenPad } from '../theme/responsive';
 import StreakSection from '../components/home/streak/StreakSection';
 import OunwanGrid from '../components/home/OunwanGrid';
+import DailyQuote from '../components/home/DailyQuote';
 import GymPickLogo from '../components/GymPickLogo';
 import { useAuth } from '../context/AuthContext';
 
@@ -59,6 +60,18 @@ function isSameDay(a: Date, b: Date): boolean {
 const { width: SCREEN_W } = Dimensions.get('window');
 const HOME_THUMB_W   = Math.floor((SCREEN_W - 32) / 3.5);
 const HOME_THUMB_H   = Math.round(HOME_THUMB_W * (4 / 3));
+const HOME_THUMB_GAP = 4;   // 2026-11-29: 8 → 4
+// 2026-11-29: 비로그인 오늘 칸 문구 — 한 줄에 한 단어, 가장 긴 줄(4글자)이 칸 너비에 맞는 크기로
+const GUEST_TODAY_LINES = ['오늘부터', '시작'];
+const GUEST_TODAY_FS = Math.floor((HOME_THUMB_W - 12) / 4);
+
+// 2026-11-29: 주간 썸네일을 오늘 요일이 맨 앞(왼쪽)에 오도록 스크롤해서 시작
+// 토·일처럼 끝쪽이면 스크롤 가능한 최대치까지만 이동한다.
+function weekThumbOffsetFor(todayIdx: number): number {
+  const contentW = screenPad * 2 + HOME_THUMB_W * 7 + HOME_THUMB_GAP * 6;
+  const maxX = Math.max(0, contentW - SCREEN_W);
+  return Math.min(maxX, Math.max(0, todayIdx * (HOME_THUMB_W + HOME_THUMB_GAP)));
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -184,6 +197,16 @@ export default function HomeScreen() {
     });
   }, []);
 
+  // 2026-11-29: 비로그인도 연속 기록·주간 썸네일을 보여주고, 탭하면 로그인 화면(프로필 탭)으로
+  const goLogin = useCallback(() => nav.navigate('Profile'), [nav]);
+
+  const todayIdx = useMemo(() => {
+    const today = new Date();
+    return Math.max(0, thisWeekDays.findIndex(d => isSameDay(d, today)));
+  }, [thisWeekDays]);
+  const weekThumbRef = useRef<ScrollView>(null);
+  const weekThumbOffset = weekThumbOffsetFor(todayIdx);
+
   const handleFeedPress = useCallback(() => nav.navigate('WorkoutFeed'), [nav]);
   // "더보기" 버튼 전용 — 개별 오운완 게시물 탭(handleFeedPress)과는 별도로,
   // "더보기" 버튼 탭 횟수만 집계하기 위해 분리함.
@@ -205,30 +228,30 @@ export default function HomeScreen() {
                 <GymPickLogo color={C.text} height={14} />
                 <Text style={st.greet} numberOfLines={1}>에 오신 걸 환영해요.</Text>
               </View>
-              <Text style={st.welcomeSub}>헬스장과 머신을 탐색해보세요.</Text>
             </>
           )}
         </View>
 
         {/* ── 연속 운동 기록 (2026-11-21: 루틴 반영 + 체크 줄) ── */}
-        {user && (
-          <StreakSection
-            sessions={sessions}
-            splitConfig={splitConfig}
-            onPress={() => nav.navigate('Journal')}
-          />
-        )}
+        <StreakSection
+          sessions={user ? sessions : []}
+          splitConfig={user ? splitConfig : null}
+          onPress={user ? () => nav.navigate('Journal') : goLogin}
+        />
 
         {/* 2026-11-24: '지난 운동' 한 줄은 운동일지 작성 첫 화면(헬스장 선택)으로 이동 */}
 
         {/* ── 이번 주 운동일지 (retro thumbnail row) ── */}
-        {user && (
-          <>
+        {/* 2026-11-29: 비로그인도 표시 (빈 칸), 탭하면 로그인 화면으로 */}
+        <>
             {/* 2026-11-23: '이번 주 운동 · 더보기' 제목 줄 삭제 (미니멀) */}
             <ScrollView
+              ref={weekThumbRef}
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={st.weekThumbScroll}
+              contentOffset={{ x: weekThumbOffset, y: 0 }}
+              onContentSizeChange={() => weekThumbRef.current?.scrollTo({ x: weekThumbOffset, animated: false })}
             >
               {thisWeekDays.map((day, i) => {
                 const session  = thisWeekSessions.find(s => isSameDay(new Date(s.date), day));
@@ -246,10 +269,12 @@ export default function HomeScreen() {
                   <TouchableOpacity
                     key={i}
                     style={[st.weekThumbCell, isFuture && { opacity: 0.3 }]}
-                    activeOpacity={session ? 0.75 : 1}
+                    activeOpacity={session || !user ? 0.75 : 1}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      if (session) {
+                      if (!user) {
+                        goLogin();
+                      } else if (session) {
                         nav.navigate('Journal', { openSessionId: session.id });
                       } else {
                         nav.navigate('Journal');
@@ -275,6 +300,14 @@ export default function HomeScreen() {
                         <View style={st.weekThumbEmptyInner}>
                           <View style={st.weekThumbDot} />
                         </View>
+                      ) : !user && isToday ? (
+                        <View style={st.weekThumbGuestInner}>
+                          {GUEST_TODAY_LINES.map(line => (
+                            <Text key={line} style={st.weekThumbGuestText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                              {line}
+                            </Text>
+                          ))}
+                        </View>
                       ) : (
                         <View style={st.weekThumbEmptyInner}>
                           {isPast ? (
@@ -297,32 +330,20 @@ export default function HomeScreen() {
                 );
               })}
             </ScrollView>
-          </>
-        )}
+        </>
 
-        {/* ── Guest banner ── */}
-        {!user && (
-          <TouchableOpacity
-            style={st.guestBanner}
-            activeOpacity={0.8}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); nav.navigate('Profile'); }}
-          >
-            <Ionicons name="person-outline" size={15} color={C.accent} />
-            <Text style={st.guestBannerText}>
-              로그인하고 운동을 기록해보세요.
-            </Text>
-            <Ionicons name="chevron-forward" size={14} color={C.accent} />
-          </TouchableOpacity>
-        )}
+        {/* ── 오늘의 명언 (2026-11-29) ── */}
+        <DailyQuote />
+
+        {/* 2026-11-29: 비로그인 '로그인하고 운동을 기록해보세요.' 배너 삭제 — 주간 썸네일 오늘 칸에 안내 */}
 
         {/* 2026-11-04: 'Find a Gym & Start' 버튼 삭제 (하단 탭 '기록하기'와 같은 기능) */}
 
         {/* ── 오늘의 오운완 피드 ── */}
         {/* 2026-11-23: 제목 줄('최근 ○○ 운동한 사람들이에요 · 더보기') 삭제, 더보기는 그리드 아래로 */}
-        {/* 2026-11-24: 비로그인만 제목 '최근 운동한 사람들이에요!💪' */}
+        {/* 2026-11-29: 비로그인 제목 '최근 운동한 사람들이에요!💪', 헤더 안내 '헬스장과 머신을 탐색해보세요.' 삭제 */}
         <OunwanGrid
           posts={ounwanPosts}
-          title={user ? undefined : '최근 운동한 사람들이에요!💪'}
           onPressPost={handleFeedPress}
           onMorePress={handleFeedMorePress}
         />
@@ -342,20 +363,6 @@ const st = StyleSheet.create({
 
   // Guest header
 
-  // Guest banner
-  guestBanner: {
-    flexDirection:     'row',
-    alignItems:        'center',
-    gap:               8,
-    marginHorizontal:  screenPad,
-    marginBottom:      16,
-    backgroundColor:   C.accentBg,
-    borderRadius:      R.inner,
-    paddingHorizontal: cardPadH,
-    paddingVertical:   11,
-  },
-  guestBannerText: { flex: 1, fontSize: 13, color: C.accent, fontWeight: '600' },
-
   // Header
   header: {
     paddingHorizontal: screenPad,
@@ -364,13 +371,12 @@ const st = StyleSheet.create({
   },
   greet: { fontSize: 17, color: C.text, fontWeight: '800', letterSpacing: -0.3 },
   welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  welcomeSub: { fontSize: 13, color: C.textSub, fontWeight: '500', marginTop: 6 },
 
 
   // Weekly retro thumbnail row
   weekThumbScroll: {
     paddingHorizontal: screenPad,
-    gap:               8,
+    gap:               HOME_THUMB_GAP,
     paddingBottom:     24,
   },
   weekThumbCell: {
@@ -405,6 +411,8 @@ const st = StyleSheet.create({
   },
   weekThumbImg:        { width: '100%', height: '100%' },
   weekThumbEmptyInner: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  weekThumbGuestInner: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  weekThumbGuestText:  { fontFamily: 'BlackHanSans-Regular', fontSize: GUEST_TODAY_FS, lineHeight: Math.round(GUEST_TODAY_FS * 1.15), color: C.accent, textAlign: 'center', letterSpacing: -0.5 },
   weekThumbDot:        { width: 6, height: 6, borderRadius: 3, backgroundColor: C.accent },
   weekThumbDateNum:    { fontSize: 16, fontWeight: '700', color: C.text },
   weekThumbTarget:     { fontSize: 10, fontWeight: '700', color: C.accent, marginTop: 2 },

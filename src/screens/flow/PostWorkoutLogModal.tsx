@@ -79,8 +79,11 @@ import { fetchSplitConfig } from '../../lib/db/splitRoutine';
 import { syncSplitProgress } from '../../lib/splitProgress';
 import { DefaultOunwanBackground, COLORS_HIDDEN_ON_DEFAULT_BG } from './photo/defaultOunwanBackground';
 import { getTodayTarget, getTodayTargets, isRestToday, toEnMuscle, parseMuscles } from '../../lib/splitUtils';
+import { performedMuscles } from '../../lib/performedMuscles';
 import RecentWorkoutHint from '../../components/home/RecentWorkoutHint';
 import SetCardHeader from '../../components/workoutLog/SetCardHeader';
+import MachineCardsOverlay from './photo/MachineCardsOverlay';
+import type { MachineCardMachine } from '../../components/MachineCard';
 import LocationPermissionInfo from '../../components/workoutLog/LocationPermissionInfo';
 import { isCardioMachine } from '../../lib/machineVisibility';
 import { useFonts } from 'expo-font';
@@ -144,11 +147,14 @@ const OVERLAY_PAD = 20;
 
 // Overlay layout style variants
 export type OverlayStyle =
-  | 's1a' | 's1b' | 's1c' | 's1d' | 's1e' | 's1f' | 's1g'
-  | 's2a' | 's2b' | 's2c' | 's2d' | 's2e' | 's2f' | 's2g'
-  | 's6a' | 's6b' | 's6c' | 's6d' | 's6e' | 's6f' | 's6g'
-  | 's7a' | 's7b' | 's7c' | 's7d' | 's7e' | 's7f' | 's7g'
-  | 's8a' | 's8b' | 's8c' | 's8d' | 's8e' | 's8f' | 's8g';
+  | 's1a' | 's1b' | 's1c' | 's1d' | 's1e' | 's1f' | 's1g' | 's1h'
+  | 's2a' | 's2b' | 's2c' | 's2d' | 's2e' | 's2f' | 's2g' | 's2h'
+  | 's6a' | 's6b' | 's6c' | 's6d' | 's6e' | 's6f' | 's6g' | 's6h'
+  | 's7a' | 's7b' | 's7c' | 's7d' | 's7e' | 's7f' | 's7g' | 's7h'
+  | 's8a' | 's8b' | 's8c' | 's8d' | 's8e' | 's8f' | 's8g' | 's8h';
+
+// 2026-11-29: h = Sport Card (머신카드 오버레이)
+export type LayoutType = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
 
 type FontSet = {
   muscle: string | undefined;
@@ -169,9 +175,9 @@ export function getFontSet(style: OverlayStyle): FontSet {
   return FONT_SETS[setNum] ?? FONT_SETS[1];
 }
 
-export function getLayoutType(style: OverlayStyle): 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' {
+export function getLayoutType(style: OverlayStyle): LayoutType {
   const t = style.charAt(2);
-  return (t === 'a' || t === 'b' || t === 'c' || t === 'd' || t === 'e' || t === 'f' || t === 'g') ? t : 'a';
+  return (t === 'a' || t === 'b' || t === 'c' || t === 'd' || t === 'e' || t === 'f' || t === 'g' || t === 'h') ? t : 'a';
 }
 
 // 2026-09-04: 폰트 세트 번호만 뽑아내는 헬퍼 — 레이아웃/폰트 선택 UI를
@@ -185,7 +191,7 @@ export function getFontSetNumber(style: OverlayStyle): number {
 const FONT_SET_NUMBERS = [1, 2, 6, 7, 8] as const;
 
 // 레이아웃 타입별 표시 이름(영문) — 새 레이아웃을 추가할 땐 여기에 한 줄만 추가하면 됨.
-const LAYOUT_TYPE_OPTIONS: { key: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g'; label: string }[] = [
+const LAYOUT_TYPE_OPTIONS: { key: LayoutType; label: string }[] = [
   { key: 'a', label: 'Classic' },
   { key: 'b', label: 'Simple' },
   { key: 'c', label: 'Card' },
@@ -193,11 +199,12 @@ const LAYOUT_TYPE_OPTIONS: { key: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g'; label
   { key: 'e', label: 'Magazine' },
   { key: 'f', label: 'Poster' },
   { key: 'g', label: 'Roster' },
+  { key: 'h', label: 'Sport Card' },
 ];
 
 // 폰트 번호 + 레이아웃 문자를 합쳐 OverlayStyle 문자열을 만든다.
 // FONT_SET_NUMBERS × LAYOUT_TYPE_OPTIONS 조합은 항상 OverlayStyle 유니온의 유효한 멤버.
-function composeOverlayStyle(fontNum: number, layoutType: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g'): OverlayStyle {
+function composeOverlayStyle(fontNum: number, layoutType: LayoutType): OverlayStyle {
   return `s${fontNum}${layoutType}` as OverlayStyle;
 }
 
@@ -2725,6 +2732,38 @@ export function GridOverlayC({ exercises, logs, nickname, timestamp, muscleLabel
   );
 }
 
+// 2026-11-29: 유형 H — 수행한 머신의 MachineCard를 하단에 배치 (화면은 photo/MachineCardsOverlay.tsx)
+// 같은 머신을 여러 번 기록해도 카드는 한 장만.
+export function CardsOverlayH({ exercises, nickname, timestamp, muscleLabel, tc, photoW, photoH, fontSet }: OverlayProps & { fontSet: FontSet }) {
+  const machines = useMemo<MachineCardMachine[]>(() => {
+    const all = buildAllMachinesMap();
+    const seen = new Set<string>();
+    const out: MachineCardMachine[] = [];
+    for (const ex of exercises) {
+      const mid = machineIdFromKey(ex.id);
+      if (seen.has(mid)) continue;
+      seen.add(mid);
+      const m = all[mid] as MachineCardMachine | undefined;
+      out.push(m ?? { id: mid, name: ex.name, brand: ex.brand, targetMuscle: ex.targetMuscle, category: 'Free Weight' });
+    }
+    return out;
+  }, [exercises]);
+
+  return (
+    <MachineCardsOverlay
+      machines={machines}
+      nickname={nickname}
+      timestamp={timestamp}
+      muscleLabel={muscleLabel}
+      tc={tc}
+      logoColor={getContrastTextColor(tc)}
+      photoW={photoW}
+      photoH={photoH}
+      fontSet={{ muscle: fontSet.muscle, nickname: fontSet.nickname }}
+    />
+  );
+}
+
 export function GridOverlayE({ exercises, logs, nickname, timestamp, muscleLabel, tc, photoW, photoH, fontSet }: OverlayProps & { fontSet: FontSet }) {
   const COL_COUNT = 4;
 
@@ -3836,7 +3875,7 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
   // 오버레이 미리보기와 '오버레이만 저장' 캡처 뷰 양쪽에서 동일하게 재사용된다
   // (두 곳 모두 같은 조건을 쓰므로, 여기 하나만 바꾸면 저장 결과도 자동으로
   // 테두리 없이 나옴).
-  const NO_BORDER_LAYOUTS = ['e', 'f', 'g'];
+  const NO_BORDER_LAYOUTS = ['e', 'f', 'g', 'h'];
   // 레이아웃/폰트 세로 피커 두 축을 독립적으로 다루기 위해 현재 폰트 번호도 미리 계산.
   const currentFontNum    = getFontSetNumber(overlayStyle);
 
@@ -3949,6 +3988,16 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
     if (layout === 'g') {
       return (
         <RosterOverlay
+          {...commonProps}
+          fontSet={fs}
+        />
+      );
+    }
+
+    // 유형 H: CardsOverlayH (2026-11-29, 머신카드를 하단에 -5°/+5° 번갈아 기울여 배치)
+    if (layout === 'h') {
+      return (
+        <CardsOverlayH
           {...commonProps}
           fontSet={fs}
         />
@@ -5035,6 +5084,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
 
   const [step,              setStep]              = useState<Step>('gym-select');
   const [selectedMuscles,   setSelectedMuscles]   = useState<Set<string>>(new Set());
+  // 2026-11-30: 사용자가 부위를 직접 고르거나 루틴을 불러왔으면 스플릿 자동 선택이 덮어쓰지 않는다
+  const musclesTouchedRef = useRef(false);
   const [isRestDay,         setIsRestDay]         = useState(false);
   const [gym,               setGym]               = useState<GymWithMachines | null>(null);
   const [currentExerciseId, setCurrentExerciseId] = useState<string | null>(null);
@@ -5131,6 +5182,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     if (visible) {
       setStep('gym-select');
       setSelectedMuscles(new Set());
+      musclesTouchedRef.current = false;
       setGym(null);
       setCurrentExerciseId(null);
       setLoggedIds(new Set());
@@ -5172,12 +5224,13 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
       const targets = getTodayTargets(config.splitType, config.workoutSplit, config.splitCurrentIndex);
       if (targets.length > 0) {
         const en = targets.map(toEnMuscle).filter(Boolean);
-        if (en.length > 0) setSelectedMuscles(new Set(en));
+        if (en.length > 0 && !musclesTouchedRef.current) setSelectedMuscles(new Set(en));
       }
     }).catch(() => {});
   }, [visible, user?.id]);
 
   function toggleMuscle(m: string) {
+    musclesTouchedRef.current = true;
     setSelectedMuscles(prev => {
       const next = new Set(prev);
       next.has(m) ? next.delete(m) : next.add(m);
@@ -5187,6 +5240,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
 
   function handleLoadTemplate(tpl: WorkoutTemplate) {
     // Pre-load muscles from the template
+    musclesTouchedRef.current = true;
     setSelectedMuscles(new Set(tpl.muscles));
     // Mark template exercises as pre-loaded (visible but not yet logged)
     setPreloadedIdsOrdered(tpl.exerciseIds);
@@ -5398,6 +5452,12 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     return result;
   }, [loggedIds, gym, dbFreeWeights]);
 
+  // 2026-11-30: 인증샷 제목·저장용 부위 = 선택한 부위 중 실제로 운동한 부위
+  const sessionMuscleList = useMemo(
+    () => performedMuscles(Array.from(selectedMuscles).map(toCanonMuscle), selectedExercises),
+    [selectedMuscles, selectedExercises],
+  );
+
   // currentExercise object for SetLoggingStep
   const currentExercise: ExerciseInfo | null = useMemo(() => {
     if (!currentExerciseId || !gym) return null;
@@ -5492,7 +5552,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             gymId:            gym.id,
             date:             nowIso,
             overlayTextColor: selectedColor,
-            targetMuscles:    Array.from(selectedMuscles).map(toCanonMuscle),
+            targetMuscles:    sessionMuscleList,
           });
 
           // 2026-10-07 (저장 지연 개선, 2/2): 운동(entry)마다, 세트(set)마다
@@ -5538,7 +5598,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     const { finalPhotoUrl, finalThumbnailUrl, finalBlurhash } = photoUpload;
     const { dbSessionId } = dbWrite;
 
-    const sessionMuscles = Array.from(selectedMuscles).map(toCanonMuscle);
+    const sessionMuscles = sessionMuscleList;
 
     const workoutLog: WorkoutLog = {
       id:               sessionId,
@@ -5622,7 +5682,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
           blurhash:       finalBlurhash ?? undefined,
           routineCardUri: passedRoutineCardUri ?? routineCardUri ?? undefined,
           sessionId:      dbSessionId ?? sessionId,
-          muscles:        Array.from(selectedMuscles).map(toCanonMuscle),
+          muscles:        sessionMuscleList,
           // 2026-11-09: 공개 범위 선택 (is_public·show_on_gym은 서버가 visibility에 맞춘다)
           isPublic:       feedVisibility === 'public',
           showOnGym:      feedVisibility !== 'private',
@@ -5838,7 +5898,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
           <WorkoutPhotoStep
             gym={gym!}
             exercises={selectedExercises}
-            selectedMuscles={Array.from(selectedMuscles).map(toCanonMuscle)}
+            selectedMuscles={sessionMuscleList}
             logs={logs}
             photoTaken={photoTaken}
             photoUri={photoUri ?? undefined}

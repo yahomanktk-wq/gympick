@@ -45,7 +45,7 @@ import { useFetch } from '../lib/useFetch';
 import { perfStart, perfEnd } from '../lib/perf';
 import { useAuth } from '../context/AuthContext';
 import PostWorkoutLogModal, {
-  ClassicOverlay, LeftColOverlayB, GridOverlayC, GridOverlayD, GridOverlayE, PosterOverlay, RosterOverlay,
+  ClassicOverlay, LeftColOverlayB, GridOverlayC, GridOverlayD, GridOverlayE, PosterOverlay, RosterOverlay, CardsOverlayH,
   getFontSet, getLayoutType,
   type OverlayStyle, type SetEntry, type ExerciseInfo,
 } from './flow/PostWorkoutLogModal';
@@ -672,6 +672,7 @@ function SessionDetailModal({
     if (layout === 'e') return <GridOverlayE {...commonProps} fontSet={fs} />;
     if (layout === 'f') return <PosterOverlay {...commonProps} fontSet={fs} />;
     if (layout === 'g') return <RosterOverlay {...commonProps} fontSet={fs} />;
+    if (layout === 'h') return <CardsOverlayH {...commonProps} fontSet={fs} />;
     return null;
   }
 
