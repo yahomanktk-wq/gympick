@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image as ExpoImage } from 'expo-image';
 import { pickAndUploadProfileImage, saveProfileImageUrl, loadProfileImageUrl } from '../lib/profileImageStorage';
 import JournalPrivacyToggle from '../components/userJournal/JournalPrivacyToggle';
+import GymPickLogo from '../components/GymPickLogo';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { C, R, T } from '../theme';
@@ -69,15 +70,29 @@ const ACHIEVEMENTS = [
   { id: '6', icon: 'medal',   label: '센추리 클럽',  earned: false },
 ];
 
-const SETTINGS_LIST: { icon: IoniconName; label: string; toggle?: boolean; danger?: boolean; privacy?: boolean; splitSetup?: boolean; deleteAccount?: boolean; inquiry?: boolean; myRequests?: boolean; blockedUsers?: boolean; ptRequests?: boolean }[] = [
-  { icon: 'barbell-outline',        label: '단위 (kg / lbs)'                     },
+// 2026-11-30: 비로그인 로그인 화면 슬로건·로고 높이
+const GUEST_SLOGAN = '머신으로 찾고, 머신으로 기록하세요.';
+const GUEST_LOGO_H = 19;
+
+type SettingItem = { icon: IoniconName; label: string; toggle?: boolean; danger?: boolean; privacy?: boolean; splitSetup?: boolean; deleteAccount?: boolean; inquiry?: boolean; myRequests?: boolean; blockedUsers?: boolean; ptRequests?: boolean };
+
+// 2026-11-30: 설정 메뉴를 성격별 그룹으로 나눔 (메뉴 이름·아이콘·동작은 그대로)
+// 운동 그룹에는 아래 두 항목 뒤에 즐겨찾기·운동일지 공개 설정이 함께 붙는다.
+const SETTINGS_WORKOUT: SettingItem[] = [
   { icon: 'git-branch-outline',     label: '운동 분할 설정',   splitSetup: true  },
-  { icon: 'document-text-outline',  label: '개인정보처리방침', privacy: true     },
+  { icon: 'barbell-outline',        label: '단위 (kg / lbs)'                     },
+];
+const SETTINGS_ACTIVITY: SettingItem[] = [
+  { icon: 'chatbubbles-outline',    label: 'PT 상담',          ptRequests: true },
+  { icon: 'time-outline',           label: '내 요청 내역',      myRequests: true },
+  { icon: 'ban-outline',            label: '차단한 사용자',     blockedUsers: true },
+];
+const SETTINGS_SUPPORT: SettingItem[] = [
   { icon: 'help-circle-outline',    label: '도움말 및 피드백'                     },
   { icon: 'chatbox-ellipses-outline', label: '관리자에게 문의하기', inquiry: true },
-  { icon: 'time-outline',           label: '내 요청 내역',      myRequests: true },
-  { icon: 'chatbubbles-outline',    label: 'PT 상담',          ptRequests: true },
-  { icon: 'ban-outline',            label: '차단한 사용자',     blockedUsers: true },
+  { icon: 'document-text-outline',  label: '개인정보처리방침', privacy: true     },
+];
+const SETTINGS_ACCOUNT: SettingItem[] = [
   { icon: 'log-out-outline',        label: '로그아웃',          danger: true     },
 ];
 
@@ -888,10 +903,12 @@ export default function ProfileScreen() {
           <View style={styles.guestIconRing}>
             <Ionicons name="barbell" size={36} color={C.accent} />
           </View>
-          <Text style={styles.guestTitle}>GymPick에 오신 걸 환영해요</Text>
-          <Text style={styles.guestDesc}>
-            로그인하고 운동을 기록하고, 개인 기록을 추적하고, 즐겨찾기를 저장하세요.
-          </Text>
+          {/* 2026-11-30: 'GymPick' 글자 → 로고, 안내 문구 → 슬로건 */}
+          <View style={styles.guestTitleRow}>
+            <GymPickLogo color={C.text} height={GUEST_LOGO_H} />
+            <Text style={styles.guestTitle}>에 오신 걸 환영해요</Text>
+          </View>
+          <Text style={styles.guestDesc}>{GUEST_SLOGAN}</Text>
           <TouchableOpacity
             style={styles.guestSignInBtn}
             activeOpacity={0.85}
@@ -946,6 +963,52 @@ export default function ProfileScreen() {
   }
 
   const roleMeta = user.role === 'user' && isTrainer ? TRAINER_ROLE_META : ROLE_META[user.role];
+
+  // 2026-11-30: 그룹별 설정 행 렌더 (기존 SETTINGS_LIST 행과 동작 동일)
+  function renderSettingRows(list: SettingItem[]) {
+    return list.map((s, i) => (
+      <React.Fragment key={s.label}>
+        <SettingRow
+          {...s}
+          label={
+            s.label === '단위 (kg / lbs)'
+              ? `단위 (${user?.weightUnit ?? 'kg'})`
+              : s.label
+          }
+          onPress={
+            s.label === '로그아웃' ? handleLogout
+            : s.privacy ? () => setShowPrivacy(true)
+            : s.deleteAccount ? () => handleDeleteAccount()
+            : s.splitSetup ? async () => {
+              // Supabase DB로 약관 동의 여부 확인 (AsyncStorage 대신)
+              const { supabase } = await import('../lib/supabase');
+              const { data: profile } = await supabase
+                .from('profiles')
+                .select('terms_agreed_at')
+                .eq('id', user.id)
+                .single();
+
+              if (!profile?.terms_agreed_at) {
+                // 약관 미동의 → TermsConsentScreen 직접 표시
+                setShowTermsConsent(true);
+                return;
+              }
+              // 약관 동의 완료 → 운동 분할 설정 화면
+              setShowSplitSetup(true);
+            }
+            : s.label === '단위 (kg / lbs)' ? () => handleSettingPress(s.label)
+            : s.label === '도움말 및 피드백' ? () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowHelpModal(true); }
+            : s.inquiry ? () => setShowInquiryModal(true)
+            : s.myRequests ? () => setShowMyRequests(true)
+            : s.blockedUsers ? () => setShowBlockedUsers(true)
+            : s.ptRequests ? () => setShowPtRequests(true)
+            : undefined
+          }
+        />
+        {i < list.length - 1 && <Divider />}
+      </React.Fragment>
+    ));
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -1074,9 +1137,11 @@ export default function ProfileScreen() {
           ))}
         </View>
 
-        {/* ── My Library ── */}
-        <SectionLabel text="내 라이브러리" />
+        {/* ── 2026-11-30: 운동 (운동 분할·단위·즐겨찾기·운동일지 공개 설정) ── */}
+        <SectionLabel text="운동" />
         <View style={styles.card}>
+          {renderSettingRows(SETTINGS_WORKOUT)}
+          <Divider />
           <TouchableOpacity style={styles.navRow} activeOpacity={0.75} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowFavorites(true); }}>
             <View style={styles.settingIcon}>
               <Ionicons name="bookmark-outline" size={16} color={C.textSub} />
@@ -1084,59 +1149,20 @@ export default function ProfileScreen() {
             <Text style={styles.settingLabel}>즐겨찾기</Text>
             <Ionicons name="chevron-forward" size={15} color={C.textDim} />
           </TouchableOpacity>
-        </View>
-
-        {/* ── 2026-11-16: 운동일지 공개 설정 ── */}
-        <SectionLabel text="운동일지" />
-        <View style={styles.card}>
+          <Divider />
           <JournalPrivacyToggle userId={user.id} />
         </View>
 
-        {/* ── Settings ── */}
-        <SectionLabel text="설정" />
+        {/* ── 활동 ── */}
+        <SectionLabel text="활동" />
         <View style={styles.card}>
-          {SETTINGS_LIST.map((s, i) => (
-            <React.Fragment key={s.label}>
-              <SettingRow
-                {...s}
-                label={
-                  s.label === '단위 (kg / lbs)'
-                    ? `단위 (${user?.weightUnit ?? 'kg'})`
-                    : s.label
-                }
-                onPress={
-                  s.label === '로그아웃' ? handleLogout
-                  : s.privacy ? () => setShowPrivacy(true)
-                  : s.deleteAccount ? () => handleDeleteAccount()
-                  : s.splitSetup ? async () => {
-                    // Supabase DB로 약관 동의 여부 확인 (AsyncStorage 대신)
-                    const { supabase } = await import('../lib/supabase');
-                    const { data: profile } = await supabase
-                      .from('profiles')
-                      .select('terms_agreed_at')
-                      .eq('id', user.id)
-                      .single();
+          {renderSettingRows(SETTINGS_ACTIVITY)}
+        </View>
 
-                    if (!profile?.terms_agreed_at) {
-                      // 약관 미동의 → TermsConsentScreen 직접 표시
-                      setShowTermsConsent(true);
-                      return;
-                    }
-                    // 약관 동의 완료 → 운동 분할 설정 화면
-                    setShowSplitSetup(true);
-                  }
-                  : s.label === '단위 (kg / lbs)' ? () => handleSettingPress(s.label)
-                  : s.label === '도움말 및 피드백' ? () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowHelpModal(true); }
-                  : s.inquiry ? () => setShowInquiryModal(true)
-                  : s.myRequests ? () => setShowMyRequests(true)
-                  : s.blockedUsers ? () => setShowBlockedUsers(true)
-                  : s.ptRequests ? () => setShowPtRequests(true)
-                  : undefined
-                }
-              />
-              {i < SETTINGS_LIST.length - 1 && <Divider />}
-            </React.Fragment>
-          ))}
+        {/* ── 고객지원 ── */}
+        <SectionLabel text="고객지원" />
+        <View style={styles.card}>
+          {renderSettingRows(SETTINGS_SUPPORT)}
         </View>
 
         {/* ── Manager request CTA (user role only) — 하단 이동 ── */}
@@ -1160,6 +1186,12 @@ export default function ProfileScreen() {
             <View style={{ height: 28 }} />
           </>
         )}
+
+        {/* ── 계정 ── */}
+        <SectionLabel text="계정" />
+        <View style={styles.card}>
+          {renderSettingRows(SETTINGS_ACCOUNT)}
+        </View>
 
         <Text style={styles.version}>GymPick v{Constants.expoConfig?.version ?? ''}</Text>
       </ScrollView>
@@ -1571,7 +1603,8 @@ const styles = StyleSheet.create({
     justifyContent:  'center',
     marginBottom:    24,
   },
-  guestTitle:     { fontSize: 26, fontWeight: '900', color: C.text, letterSpacing: -0.5, marginBottom: 12, textAlign: 'center' },
+  guestTitleRow:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginBottom: 12 },
+  guestTitle:     { fontSize: 26, fontWeight: '900', color: C.text, letterSpacing: -0.5, textAlign: 'center' },
   guestDesc:      { fontSize: 14, color: C.textSub, textAlign: 'center', lineHeight: 21, marginBottom: 32 },
   guestSignInBtn: {
     alignSelf: 'stretch',
