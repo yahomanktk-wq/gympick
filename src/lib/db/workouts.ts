@@ -64,6 +64,7 @@ type EntryRow = {
   target_muscle: string;
   sort_order:    number;
   exercise_kind?: string | null;  // column may not exist in all schemas
+  note?:          string | null;  // 2026-12-02: 머신별 노트
 };
 
 type SetRow = {
@@ -113,6 +114,7 @@ function rowToEntry(r: EntryRow): WorkoutEntry {
     targetMuscle: r.target_muscle,
     exerciseKind: (r.exercise_kind ?? 'machine') as ExerciseKind,
     order:        r.sort_order,
+    ...(r.note ? { note: r.note } : {}),
   };
 }
 
@@ -183,7 +185,7 @@ export async function fetchWorkoutSession(id: string): Promise<WorkoutSession | 
 export async function fetchWorkoutEntries(sessionId: string): Promise<WorkoutEntry[]> {
   const { data, error } = await supabase
     .from('workout_entries')
-    .select('id, session_id, machine_id, machine_name, machine_brand, target_muscle, sort_order')
+    .select('id, session_id, machine_id, machine_name, machine_brand, target_muscle, sort_order, note')
     .eq('session_id', sessionId)
     .order('sort_order');
 
@@ -237,7 +239,7 @@ export async function fetchWorkoutEntriesForSessions(sessionIds: string[]): Prom
   // 1,000행 상한 대응 — id를 나눠 보내고 각 묶음도 끝까지 받는다
   const { data, error } = await fetchAllIn<EntryRow>(
     'workout_entries',
-    'id, session_id, machine_id, machine_name, machine_brand, target_muscle, sort_order',
+    'id, session_id, machine_id, machine_name, machine_brand, target_muscle, sort_order, note',
     'session_id',
     sessionIds,
     [{ column: 'sort_order' }],
@@ -435,6 +437,7 @@ async function fetchWorkoutLogsUncached(userId: string): Promise<WorkoutLog[]> {
           weight:       maxSet?.weight ?? 0,
           reps:         maxSet?.reps   ?? 0,
           sets:         entrySets.length,
+          ...(entry.note ? { note: entry.note } : {}),
         };
       });
 
@@ -509,6 +512,7 @@ export async function insertWorkoutEntry(
       machine_brand: entry.machineBrand,
       target_muscle: entry.targetMuscle,
       sort_order:    entry.order,
+      note:          entry.note?.trim() || null,
     })
     .select()
     .single();
@@ -563,6 +567,7 @@ export async function insertWorkoutEntries(
       machine_brand: entry.machineBrand,
       target_muscle: entry.targetMuscle,
       sort_order:    entry.order,
+      note:          entry.note?.trim() || null,
     })))
     .select();
 

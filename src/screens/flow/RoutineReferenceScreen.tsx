@@ -28,6 +28,7 @@ import * as Haptics from 'expo-haptics';
 import { C, R, T } from '../../theme';
 import { WorkoutLog } from '../../data/types';
 import { MACHINES } from '../../data';
+import MachineThumb from '../../components/MachineThumb';
 import {
   getCommunityRoutines,
   GymRoutine,
@@ -61,6 +62,9 @@ export interface RoutineReferenceScreenProps {
 const MACHINE_NAME: Record<string, string> = Object.fromEntries(
   MACHINES.map((m) => [m.id, m.name]),
 );
+
+const PAST_THUMB_SIZE = 48;
+const PAST_THUMB_MAX  = 5;
 
 function machineName(id: string) {
   return MACHINE_NAME[id] ?? id;
@@ -145,8 +149,16 @@ function PastSessionCard({
   session: WorkoutLog;
   onPress: () => void;
 }) {
-  const machineNames = session.machines.map((m) => m.machineName);
-  const muscles = [...new Set(session.machines.map((m) => m.targetMuscle))];
+  const machineThumbs = session.machines.filter(
+    (m, i, arr) => arr.findIndex((x) => x.machineId === m.machineId) === i,
+  );
+  // 2026-12-04: "Chest, Shoulder"처럼 합쳐진 부위를 쪼개서 중복 제거 (Shoulder 두 번 표시 방지)
+  const muscles = [...new Set(
+    session.machines.flatMap((m) => (m.targetMuscle ?? '').split(',').map((x) => x.trim())).filter(Boolean),
+  )];
+  // 2026-12-04: 썸네일은 한 줄 최대 5개, 6개부터 5번째 위에 +N 배지
+  const shownThumbs = machineThumbs.slice(0, PAST_THUMB_MAX);
+  const hiddenCount = machineThumbs.length - shownThumbs.length;
 
   return (
     <TouchableOpacity style={s.card} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }} activeOpacity={0.8}>
@@ -154,22 +166,27 @@ function PastSessionCard({
         <View style={{ flex: 1 }}>
           <View style={s.cardTopRow}>
             <Text style={s.pastTitle}>{fmtDate(session.date)}</Text>
-            <View style={s.tagRow}>
-              {muscles.slice(0, 2).map((m) => (
+            {/* 2026-12-04: 태그가 길면 줄바꿈 — '머신 N개'가 화면 밖으로 잘리지 않게 */}
+            <View style={s.pastTagWrap}>
+              {muscles.slice(0, 3).map((m) => (
                 <View key={m} style={s.pastMuscleTag}>
                   <Text style={s.pastMuscleTagText}>{m}</Text>
                 </View>
               ))}
             </View>
-            <View style={{ flex: 1 }} />
             <Text style={s.pastHint}>머신 {session.machines.length}개</Text>
           </View>
-          {/* 2026-11-28: 머신명 하나가 중간에서 줄바꿈되지 않게 머신 단위로 나눠 감싼다 */}
-          <View style={s.pastNameWrap}>
-            {machineNames.map((name, i) => (
-              <Text key={`${name}-${i}`} style={s.pastSub} numberOfLines={1}>
-                {name}{i < machineNames.length - 1 ? '  · ' : ''}
-              </Text>
+          {/* 2026-12-02: 머신명 텍스트 대신 머신 이미지 썸네일만 표시 (운동한 순서, 중복 제거) */}
+          <View style={s.pastThumbWrap}>
+            {shownThumbs.map((m, i) => (
+              <View key={m.machineId}>
+                <MachineThumb machineId={m.machineId} brand={m.machineBrand} size={PAST_THUMB_SIZE} />
+                {hiddenCount > 0 && i === shownThumbs.length - 1 && (
+                  <View style={s.pastMoreBadge}>
+                    <Text style={s.pastMoreText}>+{hiddenCount}</Text>
+                  </View>
+                )}
+              </View>
             ))}
           </View>
         </View>
@@ -624,21 +641,39 @@ const s = StyleSheet.create({
     color: C.text,
     letterSpacing: -0.3,
   },
-  pastNameWrap: {
+  pastTagWrap: {
+    flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginTop: 6,
+    gap: 4,
   },
-  pastSub: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: C.textSub,
-    lineHeight: 20,
+  pastMoreBadge: {
+    position: 'absolute',
+    right: 3,
+    bottom: 3,
+    minWidth: 22,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: R.pill,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    alignItems: 'center',
+  },
+  pastMoreText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  pastThumbWrap: {
+    flexDirection: 'row',
+    flexWrap: 'nowrap',
+    gap: 6,
+    marginTop: 8,
   },
   pastHint: {
     fontSize: 13,
     fontWeight: '700',
     color: C.accent,
+    flexShrink: 0,
   },
   pastMuscleTag: {
     backgroundColor: C.tagMachine.bg,

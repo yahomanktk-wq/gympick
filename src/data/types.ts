@@ -94,6 +94,7 @@ export interface WorkoutEntry {
   targetMuscle: string;    // snapshot - muscle group at time of logging
   exerciseKind: ExerciseKind; // snapshot - 'machine' | 'freeweight'
   order:        number;    // display order within the session
+  note?:        string;    // 2026-12-02: 머신별 노트 (예: 시트 4번 조절)
 }
 
 // --- workout_sets

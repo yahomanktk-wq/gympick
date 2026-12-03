@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StatusBar,
   Dimensions,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +21,9 @@ import GymPickLogo from '../components/GymPickLogo';
 import { useAuth } from '../context/AuthContext';
 
 import { WorkoutLog, WorkoutFeedPost, UserSplitConfig, WeekdaySplit } from '../data/types';
-import { fetchWorkoutLogs } from '../lib/db';
+import { fetchWorkoutLogs, invalidateWorkoutLogsCache } from '../lib/db';
+import { invalidateActiveFeedPostsCache } from '../data/feedPostsCache';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { getActiveFeedPostsCached } from '../data/feedPostsCache';
 import { fetchActiveFeedPosts } from '../lib/db/feedPosts';
 import { fetchSplitConfig } from '../lib/db/splitRoutine';
@@ -89,6 +92,11 @@ export default function HomeScreen() {
   const [splitConfig,      setSplitConfig]       = useState<UserSplitConfig | null>(null);
   const [ounwanPosts,        setOunwanPosts]         = useState<WorkoutFeedPost[]>([]);
   const [weekTargetMap,      setWeekTargetMap]       = useState<Record<string, string | null>>({});
+  // 2026-12-02: 당겨서 새로고침 — 운동기록·오운완 캐시를 비우고 다시 불러온다
+  const { refreshing, refreshKey, onRefresh, endRefresh } = usePullToRefresh(() => {
+    if (user?.id) invalidateWorkoutLogsCache(user.id);
+    invalidateActiveFeedPostsCache();
+  });
 
   // 홈 화면 focus마다 최신 role/managerOnboarded를 확인 — 매니저 승인 알림을
   // 직접 탭하지 않아도 홈에 들어올 때마다 승인 여부가 반영되도록 한다.
@@ -173,9 +181,9 @@ export default function HomeScreen() {
         }
       }
       perfStart('HomeScreen:load');
-      load().finally(() => perfEnd('HomeScreen:load'));
+      load().finally(() => { perfEnd('HomeScreen:load'); endRefresh(); });
       return () => { active = false; };
-    }, [user?.id])
+    }, [user?.id, refreshKey])
   );
 
   const thisWeekSessions = useMemo(() => {
@@ -215,7 +223,11 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={st.safe} edges={['top']}>
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={st.scroll}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={st.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.textSub} colors={[C.accent]} progressBackgroundColor={C.surface} />}
+      >
 
         {/* ── Header (2026-11-23: 인사말 한 줄, 닉네임·프로필 사진 삭제) ── */}
         {/* 2026-11-24: 비로그인은 '[로고]에 오신 걸 환영해요.' + 안내 한 줄 */}
@@ -269,13 +281,17 @@ export default function HomeScreen() {
                   <TouchableOpacity
                     key={i}
                     style={[st.weekThumbCell, isFuture && { opacity: 0.3 }]}
-                    activeOpacity={session || !user ? 0.75 : 1}
+                    activeOpacity={session || !user || isToday ? 0.75 : 1}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       if (!user) {
                         goLogin();
                       } else if (session) {
                         nav.navigate('Journal', { openSessionId: session.id });
+                      } else if (isToday) {
+                        // 2026-12-02: 오늘 칸이 비어 있으면 바로 기록 시작 (기록하기 탭이 열리면 작성 모달이 뜨고,
+                        // 분할 설정이 있으면 모달이 오늘 부위를 자동 선택한다)
+                        nav.navigate('LogWorkout');
                       } else {
                         nav.navigate('Journal');
                       }

@@ -80,9 +80,21 @@ import { syncSplitProgress } from '../../lib/splitProgress';
 import { DefaultOunwanBackground, COLORS_HIDDEN_ON_DEFAULT_BG } from './photo/defaultOunwanBackground';
 import { getTodayTarget, getTodayTargets, isRestToday, toEnMuscle, parseMuscles } from '../../lib/splitUtils';
 import { performedMuscles } from '../../lib/performedMuscles';
+import {
+  saveWorkoutDraft, loadWorkoutDraft, clearWorkoutDraft,
+  askResumeDraft, askCloseWithProgress, type WorkoutDraft,
+} from '../../lib/workoutDraft';
 import RecentWorkoutHint from '../../components/home/RecentWorkoutHint';
 import SetCardHeader from '../../components/workoutLog/SetCardHeader';
 import MachineCardsOverlay from './photo/MachineCardsOverlay';
+import FckingOverlay, { FCKING_FONT } from './photo/FckingOverlay';
+import MachineSearchBar from './exerciseSelect/MachineSearchBar';
+import ExerciseGridCard from './exerciseSelect/ExerciseGridCard';
+import LastRecordCard from './setLogging/LastRecordCard';
+import { buildMachineHistory, fmtSet, type PastRecord, type PastSet } from './setLogging/machineHistory';
+import EdgeSwipeBack from './exerciseSelect/EdgeSwipeBack';
+import { useGymMachineUsage } from './exerciseSelect/useGymMachineUsage';
+import { headerRow, cardRows, searchMachines, sortByUsage, splitTried, type ExerciseRow } from './exerciseSelect/exerciseRows';
 import type { MachineCardMachine } from '../../components/MachineCard';
 import LocationPermissionInfo from '../../components/workoutLog/LocationPermissionInfo';
 import { isCardioMachine } from '../../lib/machineVisibility';
@@ -151,10 +163,13 @@ export type OverlayStyle =
   | 's2a' | 's2b' | 's2c' | 's2d' | 's2e' | 's2f' | 's2g' | 's2h'
   | 's6a' | 's6b' | 's6c' | 's6d' | 's6e' | 's6f' | 's6g' | 's6h'
   | 's7a' | 's7b' | 's7c' | 's7d' | 's7e' | 's7f' | 's7g' | 's7h'
-  | 's8a' | 's8b' | 's8c' | 's8d' | 's8e' | 's8f' | 's8g' | 's8h';
+  | 's8a' | 's8b' | 's8c' | 's8d' | 's8e' | 's8f' | 's8g' | 's8h'
+  // 2026-12-04: i = F*CKING (아치형 타이틀)
+  | 's1i' | 's2i' | 's6i' | 's7i' | 's8i';
 
 // 2026-11-29: h = Sport Card (머신카드 오버레이)
-export type LayoutType = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
+// 2026-12-04: i = F*CKING (photo/FckingOverlay.tsx)
+export type LayoutType = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i';
 
 type FontSet = {
   muscle: string | undefined;
@@ -177,7 +192,7 @@ export function getFontSet(style: OverlayStyle): FontSet {
 
 export function getLayoutType(style: OverlayStyle): LayoutType {
   const t = style.charAt(2);
-  return (t === 'a' || t === 'b' || t === 'c' || t === 'd' || t === 'e' || t === 'f' || t === 'g' || t === 'h') ? t : 'a';
+  return (t === 'a' || t === 'b' || t === 'c' || t === 'd' || t === 'e' || t === 'f' || t === 'g' || t === 'h' || t === 'i') ? t : 'a';
 }
 
 // 2026-09-04: 폰트 세트 번호만 뽑아내는 헬퍼 — 레이아웃/폰트 선택 UI를
@@ -200,6 +215,7 @@ const LAYOUT_TYPE_OPTIONS: { key: LayoutType; label: string }[] = [
   { key: 'f', label: 'Poster' },
   { key: 'g', label: 'Roster' },
   { key: 'h', label: 'Sport Card' },
+  { key: 'i', label: 'F*CKING' },
 ];
 
 // 폰트 번호 + 레이아웃 문자를 합쳐 OverlayStyle 문자열을 만든다.
@@ -890,7 +906,7 @@ function ViewModeToggleButton({
   );
 }
 
-function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, routineExtraInfo, templates, dbFreeWeights, onSelectExercise, onLoadTemplate, onDeleteTemplate, onFinish, onBack, onClose, onRegisterRect, onboardingActive, onboardingKey }: {
+function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, routineExtraInfo, templates, dbFreeWeights, triedMachineIds, onSelectExercise, onLoadTemplate, onDeleteTemplate, onFinish, onBack, onClose, onRegisterRect, onboardingActive, onboardingKey }: {
   gym: GymWithMachines;
   selectedMuscles: Set<string>;
   loggedIds: Set<string>;
@@ -898,6 +914,8 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   routineExtraInfo?: MachineExtraInfo;
   templates: WorkoutTemplate[];
   dbFreeWeights: typeof FREE_WEIGHTS;
+  /** 2026-12-02: 이 헬스장에서 써본 머신 id (최근 사용순) */
+  triedMachineIds: string[];
   onSelectExercise: (id: string) => void;
   onLoadTemplate: (tpl: WorkoutTemplate) => void;
   onDeleteTemplate: (id: string) => void;
@@ -908,7 +926,6 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   onboardingActive?: boolean;
   onboardingKey?: OnboardingPointKey | null;
 }) {
-  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
   const [showTplList,     setShowTplList]     = useState(false);
   const [allMachinesMap,  setAllMachinesMap]  = useState<Record<string, Machine>>(() => buildAllMachinesMap());
   const [viewMode,        setViewMode]        = useState<'routine' | 'all'>('routine');
@@ -1028,25 +1045,97 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   const routineOrderNum = new Map(routineOrderedAll.map((m, i) => [m.id, i + 1] as const));
   const MACHINE_CARD_W2 = (SCREEN_W - 40) / 2;
 
+  // ── 2026-12-02: 머신 선택 화면 개선 (exerciseSelect/ 폴더)
+  //  A. 이 헬스장에서 써본 머신을 맨 위에(최근 사용순)
+  //  B. 머신·브랜드 검색(한글 포함) — 검색 중엔 부위와 상관없이 헬스장 전체 + 프리웨이트에서 찾는다
+  //  C. 카드를 한 번 누르면 바로 세트 입력 (체크 후 하단 버튼을 누르던 2단계 → 1단계)
+  //  D. 그 외 머신은 이 헬스장에서 많이 기록된 순 (집계가 없으면 기존 순서)
+  //  E. 목록을 FlatList(카드 2장씩 한 줄)로 그려 보이는 줄만 렌더링
+  const [query, setQuery] = useState('');
+  const searching = query.trim().length > 0;
+  const usage = useGymMachineUsage(gym.id);
+  const hasUsage = Object.keys(usage).length > 0;
+  const loggedMachineIds = useMemo(() => new Set([...loggedIds].map(machineIdFromKey)), [loggedIds]);
+  const fwPool: Machine[] = (dbFreeWeights.length > 0 ? dbFreeWeights : FREE_WEIGHTS).map(fw => (
+    { id: fw.id, name: fw.name, brand: fw.brand, targetMuscle: fw.targetMuscle, category: 'Free Weight', exerciseKind: 'freeweight' as const } as Machine
+  ));
+
+  // Start Fresh 모드에서 "프리웨이트 보기"가 활성화된 상태
+  const showFreeWeightList = !hasPreloaded && viewCategory === 'freeweight';
+
   function handleCardPress(id: string) {
-    setLocalSelectedId(prev => prev === id ? null : id);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // 효과 측정: 어디서 골랐는지 (검색 / 써본 머신 / 루틴 / 일반 목록)
+    track('exercise_pick', {
+      source: searching ? 'search' : hasPreloaded ? 'routine' : triedMachineIds.includes(id) ? 'tried' : 'list',
+    });
+    onSelectExercise(id);
   }
 
-  // Start Fresh 모드에서 "프리웨이트 보기"가 활성화된 상태 — 이때는 아래 스크롤
-  // 영역 전체가 머신 그리드(ScrollView) 대신 프리웨이트 FlatList로 바뀐다.
-  const showFreeWeightList = !hasPreloaded && viewCategory === 'freeweight';
+  // 'Other' 부위 머신은 기존처럼 맨 뒤로 (정렬 후에도 유지)
+  function otherLast(list: Machine[]): Machine[] {
+    const isOther = (m: Machine) => parseMuscles(m.targetMuscle).includes('Other');
+    return [...list.filter(m => !isOther(m)), ...list.filter(isOther)];
+  }
+
+  // Start Fresh(프리웨이트 보기): 써본 프리웨이트를 앞으로
+  const fwListSorted: Machine[] = (() => {
+    const asMachines = freeWeightsFiltered.map(fw => (
+      { id: fw.id, name: fw.name, brand: fw.brand, targetMuscle: fw.targetMuscle, category: 'Free Weight', exerciseKind: 'freeweight' as const } as Machine
+    ));
+    const { tried, others } = splitTried(asMachines, triedMachineIds);
+    return [...tried, ...others];
+  })();
+
+  const rows: ExerciseRow[] = (() => {
+    if (searching) {
+      const pool = [...gym.machines.filter(m => !isCardioMachine(m)), ...fwPool];
+      const found = searchMachines(pool, query);
+      return [
+        headerRow('search', found.length > 0 ? `검색 결과 ${found.length}개` : `'${query.trim()}' 검색 결과가 없어요`),
+        ...cardRows('s', found),
+      ];
+    }
+    if (hasPreloaded && viewMode === 'routine') {
+      return routineOrderedAll.length > 0
+        ? [headerRow('routine', '추천 루틴 머신', undefined, true), ...cardRows('r', routineOrderedAll)]
+        : [];
+    }
+    if (hasPreloaded && viewMode === 'all') {
+      return allModeOrderedList.length > 0
+        ? [headerRow('all', '전체 머신', undefined, true), ...cardRows('a', allModeOrderedList)]
+        : [];
+    }
+    if (showFreeWeightList) {
+      return cardRows('f', fwListSorted);
+    }
+    const { tried, others } = splitTried(machines, triedMachineIds);
+    const sortedOthers = otherLast(sortByUsage(others, usage));
+    if (tried.length === 0) {
+      return [
+        ...(hasUsage ? [headerRow('others', '많이 기록된 순')] : []),
+        ...cardRows('o', sortedOthers),
+      ];
+    }
+    return [
+      headerRow('tried', '이 헬스장에서 써본 머신', '최근 사용순'),
+      ...cardRows('t', tried),
+      ...(sortedOthers.length > 0
+        ? [headerRow('others', '그 외 머신', hasUsage ? '많이 기록된 순' : undefined), ...cardRows('o', sortedOthers)]
+        : []),
+    ];
+  })();
+  const firstCardRowKey = rows.find(r => r.kind === 'cards')?.key;
 
   return (
     <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
       <NavHeader title="머신 선택" onBack={onBack} onClose={onClose} />
       <StepBar total={5} current={2} />
 
-      {/* 템플릿 행 + 머신/프리웨이트 토글 헤더는 스크롤 영역 밖의 고정 헤더다 —
-          토글해도 이 부분은 그대로 있고, 아래 컨텐츠 영역만 ScrollView<->FlatList로
-          바뀐다 (기존처럼 별도 화면으로 이동하지 않고 같은 화면 안에서 카드만 교체). */}
+      {/* 템플릿 행 + 검색 + 머신/프리웨이트 토글 헤더는 스크롤 영역 밖의 고정 헤더다 */}
       <View style={s.listPad}>
         <View style={s.tplRow}>
-          <Text style={s.hint}>운동할 머신을 하나 선택하세요</Text>
+          <Text style={s.hint}>운동한 머신을 누르면 바로 기록을 시작해요</Text>
           {templates.length > 0 && (
             <TouchableOpacity style={s.tplChip} onPress={() => setShowTplList(p => !p)} activeOpacity={0.8}>
               <Ionicons name="albums-outline" size={13} color={C.accent} />
@@ -1071,8 +1160,10 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
           </View>
         )}
 
-        {/* Start Fresh 모드: 머신/프리웨이트 카테고리 헤더 (viewCategory와 무관하게 항상 노출되어야 토글이 막히지 않음) */}
-        {!hasPreloaded && (machines.length > 0 || freeWeights.length > 0) && (
+        <MachineSearchBar value={query} onChange={setQuery} />
+
+        {/* Start Fresh 모드: 머신/프리웨이트 카테고리 헤더 (검색 중에는 숨김) */}
+        {!searching && !hasPreloaded && (machines.length > 0 || freeWeights.length > 0) && (
           <View style={[s.sectionTitleRow, { marginBottom: 0 }]}>
             <Text style={[s.sectionTitle, { marginBottom: 0 }]}>
               {viewCategory === 'freeweight' ? '프리 웨이트' : '머신'}
@@ -1112,9 +1203,8 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
           </View>
         )}
 
-        {/* "다른 부위도 보기" 상태의 프리웨이트 목록(부위 필터 없이 129개)만 부위 필터칩 노출 —
-            타겟부위 모드는 이미 좁혀져 있어 칩이 필요 없다. */}
-        {showFreeWeightList && viewMode === 'all' && (
+        {/* "다른 부위도 보기" 상태의 프리웨이트 목록(부위 필터 없이 129개)만 부위 필터칩 노출 */}
+        {!searching && showFreeWeightList && viewMode === 'all' && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -1149,280 +1239,92 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
         )}
       </View>
 
-      {showFreeWeightList ? (
-        <FlatList
-          data={freeWeightsFiltered}
-          keyExtractor={fw => fw.id}
-          numColumns={2}
-          columnWrapperStyle={s.freeWeightRow}
-          contentContainerStyle={s.listPad}
-          showsVerticalScrollIndicator={false}
-          removeClippedSubviews
-          initialNumToRender={8}
-          maxToRenderPerBatch={6}
-          updateCellsBatchingPeriod={50}
-          windowSize={7}
-          renderItem={({ item: fw }) => (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => handleCardPress(fw.id)}
-              style={{ position: 'relative' }}
-            >
-              <MachineCardBorder width={MACHINE_CARD_W2}>
-                <MachineCard
-                  machine={{ id: fw.id, name: fw.name, brand: fw.brand, targetMuscle: fw.targetMuscle, category: 'Free Weight' }}
-                  variant="grid"
-                  width={MACHINE_CARD_W2}
-                />
-              </MachineCardBorder>
-              {/* Start Fresh(hasPreloaded=false)에서는 preloadedIds가 항상 비어있어 이 배지는 렌더되지 않음 */}
-              {preloadedIds.has(fw.id) && (
-                <View style={s.cardOrderOverlay}>
-                  <View style={s.cardOrderBadge}>
-                    <Text style={s.cardOrderText}>
-                      {routineOrderNum.get(fw.id)}
-                    </Text>
-                  </View>
+      <FlatList
+        data={rows}
+        keyExtractor={r => r.key}
+        contentContainerStyle={[s.listPad, { paddingTop: 0, paddingBottom: 40 }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        removeClippedSubviews
+        initialNumToRender={6}
+        maxToRenderPerBatch={4}
+        updateCellsBatchingPeriod={50}
+        windowSize={7}
+        renderItem={({ item: row }) => {
+          if (row.kind === 'header') {
+            return (
+              <View style={[s.sectionTitleRow, { marginTop: 4 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexShrink: 1 }}>
+                  <Text style={[s.sectionTitle, { marginBottom: 0 }]} numberOfLines={1}>{row.title}</Text>
+                  {!!row.sub && <Text style={{ fontSize: 12, color: C.textSub }}>{row.sub}</Text>}
                 </View>
-              )}
-              {!preloadedIds.has(fw.id) && localSelectedId === fw.id && (
-                <View style={s.cardSelectedOverlay}>
-                  <View style={s.cardSelectedBadge}>
-                    <Ionicons name="checkmark" size={14} color={C.bg} />
-                  </View>
-                </View>
-              )}
-              {[...loggedIds].some(k => machineIdFromKey(k) === fw.id) && (
-                <View style={s.cardCompletedOverlay}>
-                  <View style={s.cardCompletedBadge}>
-                    <Ionicons name="checkmark-circle" size={13} color={C.accent} />
-                    <Text style={s.cardCompletedTxt}>완료</Text>
-                  </View>
-                </View>
-              )}
-            </TouchableOpacity>
-          )}
-          ListEmptyComponent={
-            <Text style={s.hint}>
-              {fwMuscleFilter ? `${fwMuscleFilter} 부위 프리웨이트가 없습니다.` : '표시할 프리웨이트가 없습니다.'}
-            </Text>
+                {row.toggle && (
+                  <ViewModeToggleButton
+                    viewMode={viewMode}
+                    hasPreloaded={hasPreloaded}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setViewMode(prev => prev === 'routine' ? 'all' : 'routine');
+                    }}
+                  />
+                )}
+              </View>
+            );
           }
-        />
-      ) : (
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.listPad}>
-        {/* 루틴 선택 모드: 머신+프리웨이트 순서 통합 */}
-        {hasPreloaded && viewMode === 'routine' && routineOrderedAll.length > 0 && (
-          <>
-            <View style={s.sectionTitleRow}>
-              <Text style={[s.sectionTitle, { marginBottom: 0 }]}>추천 루틴 머신</Text>
-              <ViewModeToggleButton
-                viewMode={viewMode}
-                hasPreloaded={hasPreloaded}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setViewMode(prev => prev === 'routine' ? 'all' : 'routine');
-                }}
-              />
-            </View>
+          const isFirst = row.key === firstCardRowKey;
+          return (
             <View
-              ref={exerciseGridRef}
-              style={s.machineCardGrid}
-              onLayout={() => {
+              ref={isFirst ? exerciseGridRef : undefined}
+              style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}
+              onLayout={isFirst ? () => {
                 if (onboardingActive) {
                   exerciseGridRef.current?.measureInWindow((x, y, width, height) => {
                     onRegisterRect?.('exercise-grid', { x, y, width, height });
                   });
                 }
-              }}
+              } : undefined}
             >
-              {routineOrderedAll.map((m, idx) => (
-                <TouchableOpacity
+              {row.items.map(m => (
+                <ExerciseGridCard
                   key={m.id}
-                  activeOpacity={0.85}
-                  onPress={() => handleCardPress(m.id)}
-                  style={{ position: 'relative' }}
-                >
-                  <MachineCardBorder width={MACHINE_CARD_W2}>
-                    <MachineCard machine={m} variant="grid" width={MACHINE_CARD_W2} />
-                  </MachineCardBorder>
-                  {/* 루틴 순서 번호 */}
-                  <View style={s.cardOrderOverlay}>
-                    <View style={s.cardOrderBadge}>
-                      <Text style={s.cardOrderText}>{routineOrderNum.get(m.id) ?? idx + 1}</Text>
-                    </View>
-                  </View>
-                  {localSelectedId === m.id && (
-                    <View style={s.cardSelectedOverlay}>
-                      <View style={s.cardSelectedBadge}>
-                        <Ionicons name="checkmark" size={14} color={C.bg} />
-                      </View>
-                    </View>
-                  )}
-                  {[...loggedIds].some(k => machineIdFromKey(k) === m.id) && (
-                    <View style={s.cardCompletedOverlay}>
-                      <View style={s.cardCompletedBadge}>
-                        <Ionicons name="checkmark-circle" size={13} color={C.accent} />
-                        <Text style={s.cardCompletedTxt}>완료</Text>
-                      </View>
-                    </View>
-                  )}
-                </TouchableOpacity>
+                  machine={m}
+                  width={MACHINE_CARD_W2}
+                  orderNum={preloadedIds.has(m.id) ? routineOrderNum.get(m.id) : undefined}
+                  completed={loggedMachineIds.has(m.id)}
+                  onPress={handleCardPress}
+                />
               ))}
             </View>
-          </>
-        )}
+          );
+        }}
+        ListEmptyComponent={
+          <Text style={s.hint}>
+            {showFreeWeightList
+              ? (fwMuscleFilter ? `${fwMuscleFilter} 부위 프리웨이트가 없습니다.` : '표시할 프리웨이트가 없습니다.')
+              : '선택한 부위의 머신이 없어요. 검색하거나 다른 머신도 보기를 눌러보세요.'}
+          </Text>
+        }
+      />
 
-        {/* 다른 머신도 보기 모드: 루틴 머신(순번 유지) + 헬스장 전체 머신/프리웨이트 통합 */}
-        {hasPreloaded && viewMode === 'all' && allModeOrderedList.length > 0 && (
-          <>
-            <View style={s.sectionTitleRow}>
-              <Text style={[s.sectionTitle, { marginBottom: 0 }]}>전체 머신</Text>
-              <ViewModeToggleButton
-                viewMode={viewMode}
-                hasPreloaded={hasPreloaded}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setViewMode(prev => prev === 'routine' ? 'all' : 'routine');
-                }}
-              />
-            </View>
-            <View
-              ref={exerciseGridRef}
-              style={s.machineCardGrid}
-              onLayout={() => {
-                if (onboardingActive) {
-                  exerciseGridRef.current?.measureInWindow((x, y, width, height) => {
-                    onRegisterRect?.('exercise-grid', { x, y, width, height });
-                  });
-                }
-              }}
-            >
-              {allModeOrderedList.map(m => (
-                <TouchableOpacity
-                  key={m.id}
-                  activeOpacity={0.85}
-                  onPress={() => handleCardPress(m.id)}
-                  style={{ position: 'relative' }}
-                >
-                  <MachineCardBorder width={MACHINE_CARD_W2}>
-                    <MachineCard machine={m} variant="grid" width={MACHINE_CARD_W2} />
-                  </MachineCardBorder>
-                  {preloadedIds.has(m.id) && (
-                    <View style={s.cardOrderOverlay}>
-                      <View style={s.cardOrderBadge}>
-                        <Text style={s.cardOrderText}>
-                          {routineOrderNum.get(m.id)}
-                        </Text>
-                      </View>
-                    </View>
-                  )}
-                  {localSelectedId === m.id && (
-                    <View style={s.cardSelectedOverlay}>
-                      <View style={s.cardSelectedBadge}>
-                        <Ionicons name="checkmark" size={14} color={C.bg} />
-                      </View>
-                    </View>
-                  )}
-                  {[...loggedIds].some(k => machineIdFromKey(k) === m.id) && (
-                    <View style={s.cardCompletedOverlay}>
-                      <View style={s.cardCompletedBadge}>
-                        <Ionicons name="checkmark-circle" size={13} color={C.accent} />
-                        <Text style={s.cardCompletedTxt}>완료</Text>
-                      </View>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        )}
-
-        {/* Start Fresh 모드: 머신 섹션 (머신/프리웨이트 토글 헤더는 위 고정 영역으로 이동함) */}
-        {viewCategory === 'machine' && machines.length > 0 && (
-          <>
-            <View
-              ref={exerciseGridRef}
-              style={s.machineCardGrid}
-              onLayout={() => {
-                if (onboardingActive) {
-                  exerciseGridRef.current?.measureInWindow((x, y, width, height) => {
-                    onRegisterRect?.('exercise-grid', { x, y, width, height });
-                  });
-                }
-              }}
-            >
-              {machines.map(m => (
-                <TouchableOpacity
-                  key={m.id}
-                  activeOpacity={0.85}
-                  onPress={() => handleCardPress(m.id)}
-                  style={{ position: 'relative' }}
-                >
-                  <MachineCardBorder width={MACHINE_CARD_W2}>
-                    <MachineCard machine={m} variant="grid" width={MACHINE_CARD_W2} />
-                  </MachineCardBorder>
-                  {/* Start Fresh(hasPreloaded=false)에서는 preloadedIds가 항상 비어있어 이 배지는 렌더되지 않음 */}
-                  {preloadedIds.has(m.id) && (
-                    <View style={s.cardOrderOverlay}>
-                      <View style={s.cardOrderBadge}>
-                        <Text style={s.cardOrderText}>
-                          {routineOrderNum.get(m.id)}
-                        </Text>
-                      </View>
-                    </View>
-                  )}
-                  {!preloadedIds.has(m.id) && localSelectedId === m.id && (
-                    <View style={s.cardSelectedOverlay}>
-                      <View style={s.cardSelectedBadge}>
-                        <Ionicons name="checkmark" size={14} color={C.bg} />
-                      </View>
-                    </View>
-                  )}
-                  {[...loggedIds].some(k => machineIdFromKey(k) === m.id) && (
-                    <View style={s.cardCompletedOverlay}>
-                      <View style={s.cardCompletedBadge}>
-                        <Ionicons name="checkmark-circle" size={13} color={C.accent} />
-                        <Text style={s.cardCompletedTxt}>완료</Text>
-                      </View>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        )}
-
-        <View style={{ height: 100 }} />
-      </ScrollView>
-      )}
-      <View style={s.ctaBar}>
-        <View style={{ gap: 8 }}>
+      {loggedIds.size > 0 && (
+        <View style={s.ctaBar}>
           <TouchableOpacity
-            style={[s.ctaBtn, !localSelectedId && s.ctaDisabled]}
+            style={[s.ctaBtn, { backgroundColor: C.surfaceHigh, marginBottom: 0 }]}
             activeOpacity={0.85}
-            onPress={() => { if (localSelectedId) { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onSelectExercise(localSelectedId); } }}
-            disabled={!localSelectedId}
+            onPress={onFinish}
           >
-            <Ionicons name="play" size={18} color={C.bg} />
-            <Text style={s.ctaTxt}>{showFreeWeightList ? '이 프리웨이트로 운동 시작' : '이 머신으로 운동 시작'}</Text>
+            <Ionicons name="checkmark-done" size={18} color={C.accent} />
+            <Text style={[s.ctaTxt, { color: C.accent }]}>운동 종료 ({loggedIds.size} 운동)</Text>
           </TouchableOpacity>
-          {loggedIds.size > 0 && (
-            <TouchableOpacity
-              style={[s.ctaBtn, { backgroundColor: C.surfaceHigh, marginBottom: 0 }]}
-              activeOpacity={0.85}
-              onPress={onFinish}
-            >
-              <Ionicons name="checkmark-done" size={18} color={C.accent} />
-              <Text style={[s.ctaTxt, { color: C.accent }]}>운동 종료 ({loggedIds.size} 운동)</Text>
-            </TouchableOpacity>
-          )}
         </View>
-      </View>
+      )}
     </SafeAreaView>
   );
 }
 
-// --- Set Progress Banner (기록한 세트 요약 — SetLoggingStep 상단에 표시)
+// --- Set Progress Banner (이전 세트 요약 — SetLoggingStep 상단에 표시)
+// 2026-12-04: 입력 중인 마지막 세트를 빼고 '이전 세트'로 표시 (세트 1 입력 중에 '기록한 세트 1'이 뜨던 문제)
 // 2026-09-05: "완료된 세트"는 실제로는 아직 다 채워지지 않은 세트도 포함해서
 // 오해 소지가 있다는 피드백으로 "기록한 세트"로 명칭 변경, 테두리도 눈에
 // 띄도록 accent(라임그린)로 변경.
@@ -1439,7 +1341,7 @@ function SetProgressBanner({
       <View style={s.setProgressHeader}>
         <Ionicons name="checkmark-circle" size={13} color={C.accent} />
         <Text style={s.setProgressHeaderText} numberOfLines={1}>
-          기록한 세트{machineName ? ` · ${machineName}` : ''}
+          이전 세트{machineName ? ` · ${machineName}` : ''}
         </Text>
         <View style={s.setProgressCountBadge}>
           <Text style={s.setProgressCountText}>{sets.length}</Text>
@@ -1558,11 +1460,13 @@ function PresetScrollRow({ presets, value, onSelect }: {
 
 // --- Step 4: Log Sets (single exercise)
 
-function SetCard({ ex, sets, realPR, prefill, freeWeights, onChange, onAdd, onCopyPrev, onRemove, onSetLayout, onRegisterRect, onboardingActive, onboardingKey }: {
+function SetCard({ ex, sets, realPR, prefill, lastSets, freeWeights, onChange, onAdd, onCopyPrev, onRemove, onSetLayout, onRegisterRect, onboardingActive, onboardingKey }: {
   ex: ExerciseInfo;
   sets: SetEntry[];
   realPR?: { weight: number; reps: number };
   prefill?: { date: string } | null;
+  /** 2026-12-02: 지난번 같은 머신의 세트들 — 세트마다 '지난번 60kg × 8' 표시 */
+  lastSets?: PastSet[];
   freeWeights: FreeWeightExercise[];
   onChange: (idx: number, field: keyof SetEntry, val: number) => void;
   onAdd: () => void;
@@ -1634,7 +1538,12 @@ function SetCard({ ex, sets, realPR, prefill, freeWeights, onChange, onAdd, onCo
           }}
         >
           <View style={s.setBlockHeader}>
-            <Text style={s.setBlockLabel}>세트 {idx + 1}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <Text style={s.setBlockLabel}>세트 {idx + 1}</Text>
+              {!!lastSets?.[idx] && (
+                <Text style={{ fontSize: 12, color: C.textSub }} numberOfLines={1}>지난번 {fmtSet(lastSets[idx])}</Text>
+              )}
+            </View>
             {sets.length > 1 && (
               <TouchableOpacity onPress={() => onRemove(idx)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Ionicons name="close-circle" size={19} color={C.textSub} />
@@ -1697,7 +1606,7 @@ function SetCard({ ex, sets, realPR, prefill, freeWeights, onChange, onAdd, onCo
   );
 }
 
-function SetLoggingStep({ exercise, sets, note, freeWeights, onChange, onAdd, onCopyPrev, onRemove, onNoteChange, onSave, onFinish, onBack, onClose, onRegisterRect, onboardingActive, onboardingKey, realPR, prefill }: {
+function SetLoggingStep({ exercise, sets, note, freeWeights, onChange, onAdd, onCopyPrev, onRemove, onNoteChange, onSave, onFinish, onBack, onClose, onRegisterRect, onboardingActive, onboardingKey, realPR, prefill, history, onFillLast }: {
   exercise: ExerciseInfo;
   sets: SetEntry[];
   note: string;
@@ -1716,8 +1625,14 @@ function SetLoggingStep({ exercise, sets, note, freeWeights, onChange, onAdd, on
   onboardingKey?: OnboardingPointKey | null;
   realPR?: { weight: number; reps: number };
   prefill?: { date: string } | null;
+  /** 2026-12-02: 이 머신의 최근 기록 (최신순, 최대 5회) */
+  history: PastRecord[];
+  onFillLast: (record: PastRecord) => void;
 }) {
   const scrollRef        = useRef<ScrollView>(null);
+  // 2026-12-02: SetCard가 스크롤 영역 안에서 시작하는 위치 — 세트 위치(카드 안 기준)에 더해
+  // 새 세트로 정확히 스크롤하기 위해 쓴다(위에 '지난 기록' 카드가 생겨 카드 위치가 달라짐)
+  const setCardYRef      = useRef(0);
   const setLayoutsRef    = useRef<number[]>([]);
   const pendingScrollIdx = useRef<number>(-1);
   const noteCardRef      = useRef<View>(null);
@@ -1730,11 +1645,15 @@ function SetLoggingStep({ exercise, sets, note, freeWeights, onChange, onAdd, on
   // 항상 일치하도록 잘라내지 않고 sets 전체를 그대로 보여준다.
   const completedSets = sets;
 
+  // 2026-12-02: 새 세트가 생기면 그 세트의 맨 위가 화면 위쪽에 오도록 스크롤 —
+  // 세트 하나가 화면 대부분을 차지하므로, 새로 입력할 세트가 화면을 꽉 채우게 된다.
+  // (예전엔 카드 안 기준 y로 스크롤해 카드 위 여백만큼 덜 내려갔다)
   function handleSetLayout(idx: number, y: number) {
     setLayoutsRef.current[idx] = y;
     if (pendingScrollIdx.current === idx) {
       pendingScrollIdx.current = -1;
-      scrollRef.current?.scrollTo({ y, animated: true });
+      const target = Math.max(0, setCardYRef.current + y - 8);
+      requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: target, animated: true }));
     }
   }
 
@@ -1764,18 +1683,25 @@ function SetLoggingStep({ exercise, sets, note, freeWeights, onChange, onAdd, on
     <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
       <NavHeader title="세트 기록" onBack={onBack} onClose={onClose} />
       <StepBar total={5} current={2} />
-      {completedSets.length > 0 && (
+      {/* 2026-12-04: 지금 입력 중인 마지막 세트는 아래 카드에 있으므로 배너에서 제외 —
+          세트가 2개 이상일 때만 '이전 세트'로 표시 (저장 데이터는 sets 전체 그대로) */}
+      {completedSets.length > 1 && (
         <SetProgressBanner
-          sets={completedSets}
+          sets={completedSets.slice(0, -1)}
           machineName={exercise.name}
         />
       )}
       <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={s.listPad}>
+        {/* 2026-12-02: 지난 기록 (최근 1회 + 더보기 5회, 노트, '지난번 그대로 입력') */}
+        <LastRecordCard history={history} onFillLast={onFillLast} />
+
+        <View onLayout={e => { setCardYRef.current = e.nativeEvent.layout.y; }}>
         <SetCard
           ex={exercise}
           sets={sets}
           realPR={realPR}
           prefill={prefill}
+          lastSets={history[0]?.sets}
           freeWeights={freeWeights}
           onChange={onChange}
           onAdd={handleAdd}
@@ -1786,6 +1712,7 @@ function SetLoggingStep({ exercise, sets, note, freeWeights, onChange, onAdd, on
           onboardingActive={onboardingActive}
           onboardingKey={onboardingKey}
         />
+        </View>
 
         {/* Optional exercise note — 2026-09-03: 세트가 하나도 없는 첫 화면에서는
             숨기고, '세트 추가'로 첫 세트가 생긴 뒤부터 보이게 함.
@@ -3875,7 +3802,7 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
   // 오버레이 미리보기와 '오버레이만 저장' 캡처 뷰 양쪽에서 동일하게 재사용된다
   // (두 곳 모두 같은 조건을 쓰므로, 여기 하나만 바꾸면 저장 결과도 자동으로
   // 테두리 없이 나옴).
-  const NO_BORDER_LAYOUTS = ['e', 'f', 'g', 'h'];
+  const NO_BORDER_LAYOUTS = ['e', 'f', 'g', 'h', 'i'];
   // 레이아웃/폰트 세로 피커 두 축을 독립적으로 다루기 위해 현재 폰트 번호도 미리 계산.
   const currentFontNum    = getFontSetNumber(overlayStyle);
 
@@ -4002,6 +3929,11 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
           fontSet={fs}
         />
       );
+    }
+
+    // 유형 I: F*CKING (2026-12-04, 아치형 'F*CKING!' / '[부위] DAY' + MAGAZINE식 루틴 그리드)
+    if (layout === 'i') {
+      return <FckingOverlay {...commonProps} fontSet={fs} />;
     }
 
     return null;
@@ -5078,6 +5010,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     'My_handwriting':           require('../../../assets/fonts/my_handwriting.ttf'),
     'Leorio':                   require('../../../assets/fonts/leorio.ttf'),
     'GLAMOROUS':                require('../../../assets/fonts/glamorous.otf'),
+    [FCKING_FONT]:              require('../../../assets/fonts/alfa_slab_one.ttf'),   // 2026-12-04 F*CKING 레이아웃 (OFL)
   });
 
   const onboarding = useOnboarding();
@@ -5086,6 +5019,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
   const [selectedMuscles,   setSelectedMuscles]   = useState<Set<string>>(new Set());
   // 2026-11-30: 사용자가 부위를 직접 고르거나 루틴을 불러왔으면 스플릿 자동 선택이 덮어쓰지 않는다
   const musclesTouchedRef = useRef(false);
+  // 2026-12-02: 이번 작성분을 DB에 저장했는지 — 저장 후엔 닫기 확인·임시저장을 하지 않는다
+  const workoutSavedRef = useRef(false);
   const [isRestDay,         setIsRestDay]         = useState(false);
   const [gym,               setGym]               = useState<GymWithMachines | null>(null);
   const [currentExerciseId, setCurrentExerciseId] = useState<string | null>(null);
@@ -5183,6 +5118,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
       setStep('gym-select');
       setSelectedMuscles(new Set());
       musclesTouchedRef.current = false;
+      workoutSavedRef.current = false;
       setGym(null);
       setCurrentExerciseId(null);
       setLoggedIds(new Set());
@@ -5257,6 +5193,22 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     setGym(g);
     setStep('muscle-select');
   }
+
+  // 2026-12-02: 머신 선택 화면용 — 이 헬스장에서 써본 머신(최근 사용순)
+  const triedMachineIds = useMemo(() => {
+    if (!gym) return [] as string[];
+    const sorted = sessions
+      .filter(ss => ss.gymId === gym.id)
+      .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const ss of sorted) {
+      for (const m of ss.machines) {
+        if (!seen.has(m.machineId)) { seen.add(m.machineId); out.push(m.machineId); }
+      }
+    }
+    return out;
+  }, [sessions, gym?.id]);
 
   // 특정 머신의 '가장 최근 날의 첫 세트' (없으면 null)
   function findLastFirstSet(machineId: string): { weight: number; reps: number; date: string } | null {
@@ -5386,6 +5338,28 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     setStep('exercise-select');
   }
 
+  // 2026-12-02: 세트 기록 화면 '지난 기록' — 지금 기록 중인 머신의 최근 기록 (최신순 5회)
+  const currentHistory = useMemo<PastRecord[]>(() => {
+    if (!currentExerciseId) return [];
+    return buildMachineHistory(machineIdFromKey(currentExerciseId), sessions, pastEntries, pastSets, 5);
+  }, [currentExerciseId, sessions, pastEntries, pastSets]);
+
+  // '지난번 그대로 입력' — 지난번 세트 전체로 바꾼다. 이미 세트를 여러 개 입력했으면 한 번 확인한다.
+  function handleFillFromLast(record: PastRecord) {
+    if (!currentExerciseId || record.sets.length === 0) return;
+    const id = currentExerciseId;
+    const apply = () => setLogs(prev => ({ ...prev, [id]: record.sets.map(st => ({ weight: st.weight, reps: st.reps })) }));
+    const cur = logs[id] ?? [];
+    if (cur.length > 1) {
+      Alert.alert('지난번 기록으로 바꿀까요?', `지금 입력한 ${cur.length}개 세트가 지난번 ${record.sets.length}개 세트로 바뀌어요.`, [
+        { text: '취소', style: 'cancel' },
+        { text: '바꾸기', onPress: apply },
+      ]);
+    } else {
+      apply();
+    }
+  }
+
   function handleChangeSet(idx: number, field: keyof SetEntry, val: number) {
     if (!currentExerciseId) return;
     const id = currentExerciseId;
@@ -5472,6 +5446,82 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     return null;
   }, [currentExerciseId, gym, dbFreeWeights]);
 
+  // ── 2026-12-02: 작성 중 임시저장 (lib/workoutDraft.ts) ─────────────────────
+  // 작성 중 = 기록을 마친 머신이 있거나, 세트를 입력하고 있는 머신이 있음 (저장 완료 후는 제외)
+  const hasProgress =
+    !workoutSavedRef.current &&
+    !!gym &&
+    (loggedIds.size > 0 || (!!currentExerciseId && (logs[currentExerciseId]?.length ?? 0) > 0));
+
+  function buildDraft(): Omit<WorkoutDraft, 'savedAt'> | null {
+    if (!gym) return null;
+    return {
+      step,
+      gym,
+      selectedMuscles:     Array.from(selectedMuscles),
+      loggedIds:           Array.from(loggedIds),
+      logs,
+      notes,
+      currentExerciseId,
+      preloadedIdsOrdered,
+      routineMachineIds,
+      routineReadOnly,
+      routineExtraInfo,
+    };
+  }
+
+  // 작성 중 상태가 바뀔 때마다 0.8초 뒤 임시저장 (앱이 종료돼도 남도록)
+  React.useEffect(() => {
+    if (!visible || !user?.id || !hasProgress) return;
+    const uid = user.id;
+    const t = setTimeout(() => {
+      const draft = buildDraft();
+      if (draft) saveWorkoutDraft(uid, draft);
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, user?.id, hasProgress, step, gym, selectedMuscles, loggedIds, logs, notes, currentExerciseId,
+      preloadedIdsOrdered, routineMachineIds, routineReadOnly, routineExtraInfo]);
+
+  function restoreDraft(d: WorkoutDraft) {
+    musclesTouchedRef.current = true;
+    setGym(d.gym);
+    setSelectedMuscles(new Set(d.selectedMuscles));
+    setLoggedIds(new Set(d.loggedIds));
+    setLogs(d.logs ?? {});
+    setNotes(d.notes ?? {});
+    setPreloadedIdsOrdered(d.preloadedIdsOrdered ?? []);
+    setRoutineMachineIds(d.routineMachineIds ?? []);
+    setRoutineReadOnly(!!d.routineReadOnly);
+    setRoutineExtraInfo(d.routineExtraInfo);
+    if (d.currentExerciseId && (d.logs?.[d.currentExerciseId]?.length ?? 0) > 0) {
+      // 세트 입력 중이던 머신으로 바로 돌아간다
+      setCurrentExerciseId(d.currentExerciseId);
+      setStep('log-sets');
+    } else {
+      // 사진은 보관하지 않으므로 사진/완료 단계였다면 머신 선택부터 이어간다
+      setCurrentExerciseId(null);
+      const resumable: Step[] = ['muscle-select', 'routine-reference', 'today-list', 'exercise-select'];
+      setStep(resumable.includes(d.step as Step) ? (d.step as Step) : 'exercise-select');
+    }
+  }
+
+  // 모달을 열 때 임시저장이 있으면 이어서 작성할지 묻는다
+  React.useEffect(() => {
+    if (!visible || !user?.id) return;
+    const uid = user.id;
+    let cancelled = false;
+    // 모달이 올라오는 애니메이션 중에 Alert를 띄우면 iOS에서 무시될 수 있어 잠깐 기다린다
+    const t = setTimeout(() => {
+      loadWorkoutDraft(uid).then(d => {
+        if (cancelled || !d) return;
+        askResumeDraft(d, () => restoreDraft(d), () => { clearWorkoutDraft(uid); });
+      });
+    }, 500);
+    return () => { cancelled = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, user?.id]);
+
   const ORDER: Step[] = ['gym-select', 'muscle-select', 'routine-reference', 'today-list', 'exercise-select', 'photo', 'done'];
 
   function goBack() {
@@ -5480,9 +5530,28 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
       setStep('exercise-select');
     } else {
       const i = ORDER.indexOf(step);
-      if (i <= 0) onClose(false);
+      if (i <= 0) requestClose();
       else setStep(ORDER[i - 1] as Step);
     }
+  }
+
+  // 2026-12-02: 작성 중(기록한 머신이 있거나 세트 입력 중)이면 닫기 전에 확인한다.
+  // '나가기'는 임시저장을 남겨 다음에 이어서 작성할 수 있고, '기록 삭제'는 임시저장까지 지운다.
+  function requestClose() {
+    if (!hasProgress || !user?.id) {
+      onClose(false);
+      return;
+    }
+    const uid = user.id;
+    askCloseWithProgress(
+      () => {
+        const draft = buildDraft();
+        (draft ? saveWorkoutDraft(uid, draft) : Promise.resolve()).finally(() => onClose(false));
+      },
+      () => {
+        clearWorkoutDraft(uid).finally(() => onClose(false));
+      },
+    );
   }
 
   async function handleSaveWorkout(passedCompositeUri?: string, passedRoutineCardUri?: string) {
@@ -5572,6 +5641,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
               targetMuscle: ex.targetMuscle,
               exerciseKind: isFreeWeightId(mid, dbFreeWeights.length > 0 ? dbFreeWeights : FREE_WEIGHTS) ? 'freeweight' : 'machine',
               order:        i,
+              // 2026-12-02: 머신별 노트도 저장 (다음 운동 때 '지난 기록'에 표시)
+              ...(notes[ex.id]?.trim() ? { note: notes[ex.id].trim() } : {}),
             };
           }));
 
@@ -5704,6 +5775,9 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
     await new Promise(resolve => setTimeout(resolve, 300));
+    // 2026-12-02: 저장이 끝났으니 임시저장을 지우고, 이후 닫기 확인·자동 임시저장도 막는다
+    workoutSavedRef.current = true;
+    if (user?.id) clearWorkoutDraft(user.id);
     setStep('done');
         })(),
         new Promise((_, reject) => setTimeout(() => reject(new Error('운동일지 저장 시간 초과 (25초)')), 25000)),
@@ -5775,7 +5849,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
         return (
           <GymSelectStep
             onSelect={handleSelectGym}
-            onClose={() => onClose(false)}
+            onClose={requestClose}
             topSlot={
               <RecentWorkoutHint
                 sessions={sessions}
@@ -5796,7 +5870,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             onToggle={toggleMuscle}
             onNext={() => { trackFunnelStage('flow_muscle', { muscle_count: selectedMuscles.size }); setStep('routine-reference'); }}
             onBack={goBack}
-            onClose={() => onClose(false)}
+            onClose={requestClose}
             isRestDay={isRestDay}
             onRegisterRect={onboarding.registerRect}
             onboardingActive={onboarding.active}
@@ -5823,7 +5897,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
               }
             }}
             onBack={goBack}
-            onClose={() => onClose(false)}
+            onClose={requestClose}
             onRegisterRect={onboarding.registerRect}
             onboardingActive={onboarding.active}
             onboardingKey={onboarding.currentKey}
@@ -5843,7 +5917,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
               setStep('exercise-select');
             }}
             onBack={goBack}
-            onClose={() => onClose(false)}
+            onClose={requestClose}
             onRegisterRect={onboarding.registerRect}
             onboardingActive={onboarding.active}
             onboardingKey={onboarding.currentKey}
@@ -5859,12 +5933,13 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             routineExtraInfo={routineExtraInfo}
             templates={templates}
             dbFreeWeights={dbFreeWeights.length > 0 ? dbFreeWeights : FREE_WEIGHTS}
+            triedMachineIds={triedMachineIds}
             onSelectExercise={handleSelectExercise}
             onLoadTemplate={handleLoadTemplate}
             onDeleteTemplate={handleDeleteTemplate}
             onFinish={() => { trackFunnelStage('flow_photo'); setStep('photo'); }}
             onBack={goBack}
-            onClose={() => onClose(false)}
+            onClose={requestClose}
             onRegisterRect={onboarding.registerRect}
             onboardingActive={onboarding.active}
             onboardingKey={onboarding.currentKey}
@@ -5877,6 +5952,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             sets={logs[currentExercise.id] ?? []}
             realPR={realPRs[machineIdFromKey(currentExercise.id)]}
             prefill={prefillInfo[currentExercise.id] ?? null}
+            history={currentHistory}
+            onFillLast={handleFillFromLast}
             note={notes[currentExercise.id] ?? ''}
             freeWeights={dbFreeWeights.length > 0 ? dbFreeWeights : FREE_WEIGHTS}
             onChange={handleChangeSet}
@@ -5887,7 +5964,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             onSave={handleSaveExercise}
             onFinish={() => { trackFunnelStage('flow_photo'); setCurrentExerciseId(null); setStep('photo'); }}
             onBack={goBack}
-            onClose={() => onClose(false)}
+            onClose={requestClose}
             onRegisterRect={onboarding.registerRect}
             onboardingActive={onboarding.active}
             onboardingKey={onboarding.currentKey}
@@ -5925,7 +6002,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             }}
             onSave={requestSaveWorkout}
             onBack={goBack}
-            onClose={() => onClose(false)}
+            onClose={requestClose}
             onRegisterRect={onboarding.registerRect}
             onboardingActive={onboarding.active}
             onboardingKey={onboarding.currentKey}
@@ -5966,7 +6043,13 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     >
       <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
-          {renderStep()}
+          {/* 2026-12-02: 왼쪽 가장자리에서 오른쪽으로 쓸면 이전 단계로 (첫 단계·완료 화면·카메라·저장 중에는 끔) */}
+          <EdgeSwipeBack
+            enabled={step !== 'gym-select' && step !== 'done' && !showCamera && !isSaving}
+            onBack={goBack}
+          >
+            {renderStep()}
+          </EdgeSwipeBack>
 
           {/* 2026-11-24: '지난 운동' 한 줄 → 운동 요약 (홈에서 이동).
               WorkoutLogSummaryModal이 이 파일의 WorkoutDoneStep을 import하므로

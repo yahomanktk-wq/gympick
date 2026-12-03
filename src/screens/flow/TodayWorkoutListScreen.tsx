@@ -7,7 +7,10 @@
  *  - 머신 순서 변경 (위/아래 버튼)
  *  - 머신 제거
  *  - 머신 추가 (헬스장 보유 머신 중 아직 추가 안 된 것)
- *  - "Start Workout" → onConfirm(orderedMachineIds)
+ *  - "운동 시작" → onConfirm(orderedMachineIds)
+ *
+ * 2026-12-04: 다른 운동일지 단계 화면과 맞춤 — 제목·버튼 한글화, 머신 이미지 썸네일,
+ *             카드 모서리/여백/글자 크기와 부위 태그 색(C.tagMachine)을 루틴 선택 화면과 통일.
  *
  * 세트/중량은 절대 자동 입력되지 않음 — 머신 순서만 관리.
  */
@@ -30,6 +33,10 @@ import { Machine } from '../../data/types';
 import { MACHINES } from '../../data';
 import { perfStart, perfEnd } from '../../lib/perf';
 import { parseMuscles } from '../../lib/splitUtils';
+import MachineThumb from '../../components/MachineThumb';
+
+const ROW_THUMB_SIZE = 56;
+const ADD_THUMB_SIZE = 44;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -134,26 +141,31 @@ function MachineListRow({
   onRemove: () => void;
   readOnly?: boolean;
 }) {
-  const col = mc(machine.targetMuscle);
   const displayName = machine.displayName ?? machine.name;
+  const muscles = parseMuscles(machine.targetMuscle ?? '');
 
   return (
     <View style={s.listRow}>
-      {/* Order number */}
-      <View style={s.orderBadge}>
-        <Text style={s.orderNum}>{index + 1}</Text>
+      {/* 머신 이미지 + 순서 번호 */}
+      <View>
+        <MachineThumb machineId={machine.id} brand={machine.brand} size={ROW_THUMB_SIZE} />
+        <View style={s.orderBadge}>
+          <Text style={s.orderNum}>{index + 1}</Text>
+        </View>
       </View>
 
       {/* Info */}
       <View style={s.listRowInfo}>
-        <Text style={s.listRowName} numberOfLines={1}>
+        <Text style={s.listRowName} numberOfLines={2}>
           {displayName}
         </Text>
         <View style={s.listRowMeta}>
-          <View style={[s.tag, { backgroundColor: col.bg }]}>
-            <Text style={[s.tagText, { color: col.fg }]}>{machine.targetMuscle}</Text>
-          </View>
-          <Text style={s.listRowBrand}>{machine.brand}</Text>
+          {muscles.slice(0, 2).map((m) => (
+            <View key={m} style={s.tag}>
+              <Text style={s.tagText}>{m}</Text>
+            </View>
+          ))}
+          <Text style={s.listRowBrand} numberOfLines={1}>{machine.brand}</Text>
         </View>
       </View>
 
@@ -196,14 +208,11 @@ function AddMachineRow({
   machine: Machine;
   onAdd: () => void;
 }) {
-  const col = mc(machine.targetMuscle);
   const displayName = machine.displayName ?? machine.name;
 
   return (
-    <TouchableOpacity style={s.addRow} onPress={onAdd} activeOpacity={0.8}>
-      <View style={[s.addRowIcon, { backgroundColor: col.bg }]}>
-        <Ionicons name="barbell-outline" size={16} color={col.fg} />
-      </View>
+    <TouchableOpacity style={s.addRow} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onAdd(); }} activeOpacity={0.8}>
+      <MachineThumb machineId={machine.id} brand={machine.brand} size={ADD_THUMB_SIZE} />
       <View style={s.listRowInfo}>
         <Text style={s.addRowName} numberOfLines={1}>
           {displayName}
@@ -343,7 +352,7 @@ export default function TodayWorkoutListScreen({
 
   return (
     <SafeAreaView style={s.safe}>
-      <NavHeader title="Today's Routine" onBack={onBack} onClose={onClose} />
+      <NavHeader title="오늘의 루틴" onBack={onBack} onClose={onClose} />
       <StepBar total={6} current={3} />
 
       <ScrollView
@@ -357,7 +366,7 @@ export default function TodayWorkoutListScreen({
               ? '머신을 추가해보세요'
               : `${orderedIds.length}개 머신`}
           </Text>
-          <Text style={s.headHint}>순서 변경 및 제거 가능</Text>
+          {!readOnly && <Text style={s.headHint}>순서 변경 및 제거 가능</Text>}
         </View>
 
         {/* ── Machine list ─────────────────────────────────── */}
@@ -499,7 +508,7 @@ export default function TodayWorkoutListScreen({
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onConfirm(orderedIds); }}
         >
           <Text style={s.ctaTxt}>
-            {orderedIds.length === 0 ? 'Start Workout' : `Start Workout — ${orderedIds.length} machines`}
+            {orderedIds.length === 0 ? '운동 시작' : `운동 시작 · 머신 ${orderedIds.length}개`}
           </Text>
           <Ionicons name="chevron-forward" size={18} color={C.bg} />
         </TouchableOpacity>
@@ -549,28 +558,34 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: C.surface,
-    borderRadius: R.inner,
+    borderRadius: R.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
     marginBottom: 8,
-    padding: 12,
-    gap: 10,
+    padding: 14,
+    gap: 12,
   },
   orderBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    position: 'absolute',
+    top: -6,
+    left: -6,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 5,
     backgroundColor: C.surfaceHigh,
+    borderWidth: 2,
+    borderColor: C.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  orderNum: { ...T.label, color: C.textSub, fontWeight: '700' },
-  listRowInfo: { flex: 1, gap: 4 },
-  listRowName: { ...T.body, color: C.text, fontWeight: '600' },
-  listRowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  listRowBrand: { ...T.micro, color: C.textDim },
-  tag: { borderRadius: R.pill, paddingHorizontal: 6, paddingVertical: 2 },
-  tagText: { ...T.micro },
+  orderNum: { fontSize: 11, fontWeight: '800', color: C.text },
+  listRowInfo: { flex: 1, gap: 6 },
+  listRowName: { fontSize: 16, fontWeight: '800', color: C.text, letterSpacing: -0.3 },
+  listRowMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  listRowBrand: { fontSize: 12, fontWeight: '600', color: C.textSub, flexShrink: 1 },
+  tag: { backgroundColor: C.tagMachine.bg, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  tagText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, color: C.tagMachine.fg },
 
   // Action buttons
   listRowActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
@@ -604,7 +619,7 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     backgroundColor: C.surface,
-    borderRadius: R.inner,
+    borderRadius: R.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.accent + '40',
   },
@@ -620,7 +635,7 @@ const s = StyleSheet.create({
   // Add panel
   addPanel: {
     backgroundColor: C.surface,
-    borderRadius: R.inner,
+    borderRadius: R.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
     marginBottom: 8,
@@ -657,7 +672,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  addRowName: { ...T.body, color: C.text, fontWeight: '500' },
+  addRowName: { fontSize: 14, fontWeight: '700', color: C.text },
   addEmptyBox: { paddingVertical: 16, alignItems: 'center' },
   addEmptyText: { ...T.label, color: C.textDim },
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList,
-  TouchableOpacity, SafeAreaView, StatusBar, Alert,
+  TouchableOpacity, SafeAreaView, StatusBar, Alert, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -100,6 +100,20 @@ export default function NotificationsScreen({ onClose }: Props) {
 
   useEffect(() => { load(); }, [load]);
 
+  // 2026-12-02: 당겨서 새로고침 (목록은 그대로 두고 위쪽 스피너만 표시)
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    if (!user?.id) return;
+    setRefreshing(true);
+    try {
+      setNotifications(await fetchNotifications(user.id));
+    } catch {
+      // 실패하면 기존 목록 유지
+    } finally {
+      setRefreshing(false);
+    }
+  }, [user?.id]);
+
   async function handleRead(n: AppNotification) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!n.read) {
@@ -188,6 +202,7 @@ export default function NotificationsScreen({ onClose }: Props) {
           keyExtractor={item => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingVertical: 8 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.textSub} colors={[C.accent]} progressBackgroundColor={C.surface} />}
           renderItem={({ item, index }) => {
             const meta = TYPE_META[item.type] ?? TYPE_META.default;
             const isExpanded = expandedId === item.id;

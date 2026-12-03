@@ -84,6 +84,7 @@ export default function App() {
     'BMkkubulimTTF-Regular': require('./assets/fonts/bmkkubulim.ttf'),
     'biergartenlt':          require('./assets/fonts/biergartenlt.ttf'),
     'BlackHanSans-Regular':  require('./assets/fonts/black_han_sans.ttf'),   // 2026-11-23 홈 연속 기록 단어 (OFL)
+    'AlfaSlabOne':           require('./assets/fonts/alfa_slab_one.ttf'),    // 2026-12-04 오운완 F*CKING 레이아웃 (OFL)
     ...((() => {
       try {
         return { 'Oklahoma': require('./assets/fonts/oklahoma.ttf') };

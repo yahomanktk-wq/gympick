@@ -10,6 +10,7 @@ import {
   ScrollView,
   Dimensions,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -18,6 +19,7 @@ import { C, R } from '../theme';
 import { WorkoutFeedPost, WorkoutLog } from '../data/types';
 const MOCK_FEED_POSTS: WorkoutFeedPost[] = [];
 import { filterActivePosts, convertSessionToFeedPost } from '../lib/feedUtils';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { fetchMyLatestGymId } from '../lib/db/feedPosts';
 import { invalidateActiveFeedPostsCache } from '../data/feedPostsCache';
 import { fetchActiveFeedPosts } from '../lib/db/feedPosts';
@@ -207,6 +209,14 @@ export default function WorkoutFeedScreen() {
   activeTabRef.current      = activeTab;
   homeFeedReloadRef.current = homeFeed.reload;
   const isFirstFocusRef = useRef(true);
+  // 2026-12-02: 당겨서 새로고침 — 오늘 피드(loadPosts)를 다시 불러오고, 보고 있는 탭이
+  // '내 헬스장'/'주변 5km'면 그 탭의 피드도 다시 불러온다
+  const { refreshing, refreshKey, onRefresh: startRefresh, endRefresh } = usePullToRefresh();
+  const onRefresh = useCallback(() => {
+    startRefresh();
+    if (activeTabRef.current === '내 헬스장') homeFeedReloadRef.current();
+    if (activeTabRef.current === '주변 5km') nearbyReloadRef.current();
+  }, [startRefresh]);
   useFocusEffect(
     useCallback(() => {
       // 첫 포커스(마운트)는 훅의 enabled 로딩이 담당
@@ -324,9 +334,9 @@ export default function WorkoutFeedScreen() {
       }
 
       perfStart('WorkoutFeedScreen:loadPosts');
-      loadPosts().finally(() => perfEnd('WorkoutFeedScreen:loadPosts'));
+      loadPosts().finally(() => { perfEnd('WorkoutFeedScreen:loadPosts'); endRefresh(); });
       return () => { active = false; };
-    }, [user])
+    }, [user, refreshKey])
   );
 
   const filtered = useMemo(() => {
@@ -422,6 +432,7 @@ export default function WorkoutFeedScreen() {
             undefined
           }
           onEndReachedThreshold={0.5}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.textSub} colors={[C.accent]} progressBackgroundColor={C.surface} />}
           keyExtractor={item => item.id}
           numColumns={2}
           columnWrapperStyle={{ gap: GRID_GAP, paddingHorizontal: GRID_PAD }}

@@ -14,7 +14,8 @@ import * as Haptics from 'expo-haptics';
 import { C, R } from '../../theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import GymPickLogo from '../../components/GymPickLogo';
-import { LeftColOverlayB, ClassicOverlay, GridOverlayC, GridOverlayD, GridOverlayE, getFontSet, getLayoutType, type OverlayStyle } from './PostWorkoutLogModal';
+import { LeftColOverlayB, ClassicOverlay, GridOverlayC, GridOverlayD, GridOverlayE, PosterOverlay, RosterOverlay, CardsOverlayH, getFontSet, getLayoutType, type OverlayStyle } from './PostWorkoutLogModal';
+import FckingOverlay, { FCKING_FONT } from './photo/FckingOverlay';
 import { useFonts } from 'expo-font';
 
 const LOGO_STRIP_H = 14;
@@ -74,6 +75,11 @@ export default function WorkoutCameraOverlay({
     'HeirofLightRegular':       require('../../../assets/fonts/heiroflightregular.ttf'),
     'BMkkubulimTTF-Regular':    require('../../../assets/fonts/bmkkubulim.ttf'),
     'biergartenlt':             require('../../../assets/fonts/biergartenlt.ttf'),
+    // 2026-12-04: POSTER/ROSTER/F*CKING 실시간 미리보기용
+    'My_handwriting':           require('../../../assets/fonts/my_handwriting.ttf'),
+    'Leorio':                   require('../../../assets/fonts/leorio.ttf'),
+    'GLAMOROUS':                require('../../../assets/fonts/glamorous.otf'),
+    [FCKING_FONT]:              require('../../../assets/fonts/alfa_slab_one.ttf'),
   });
   const lastZoom        = useRef(0);
   const currentZoomRef  = useRef(0);
@@ -292,11 +298,16 @@ export default function WorkoutCameraOverlay({
                 />
               );
             }
+            // 2026-12-04: 실시간 미리보기에도 POSTER / ROSTER / Sport Card / F*CKING 표시
+            if (layout === 'f') return <PosterOverlay {...commonProps} fontSet={fs} />;
+            if (layout === 'g') return <RosterOverlay {...commonProps} fontSet={fs} />;
+            if (layout === 'h') return <CardsOverlayH {...commonProps} fontSet={fs} />;
+            if (layout === 'i') return <FckingOverlay {...commonProps} fontSet={fs} />;
             return null;
           })()}
 
           {/* 테두리 — 레이아웃 E는 각진 디자인이라 생략 */}
-          {currentLayoutType !== 'e' && (
+          {!['e', 'f', 'g', 'h', 'i'].includes(currentLayoutType) && (
             <View style={[styles.border, { borderColor: tc }]} />
           )}
 

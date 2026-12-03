@@ -28,6 +28,16 @@ export default function LogWorkoutScreen() {
     }, [user]),
   );
 
+  // 2026-12-02: 모달을 닫은 뒤 이 화면에 머문 상태에서 '기록하기' 탭을 다시 누르면
+  // 포커스가 바뀌지 않아 위 effect가 돌지 않는다 — 탭을 누를 때도 바로 연다.
+  React.useEffect(() => {
+    if (!user) return;
+    const unsub = navigation.addListener('tabPress', () => {
+      if (navigation.isFocused()) setVisible(true);
+    });
+    return unsub;
+  }, [navigation, user]);
+
   if (!user) return <AuthFlow />;
 
   return (
@@ -47,8 +57,8 @@ export default function LogWorkoutScreen() {
 
         <View style={s.features}>
           {[
-            { icon: 'body-outline',          text: '운동한 부위를 선택하세요'        },
             { icon: 'map-outline',           text: '헬스장을 선택하세요'             },
+            { icon: 'body-outline',          text: '운동한 부위를 선택하세요'        },
             { icon: 'barbell-outline',       text: '사용한 머신을 선택하세요'        },
             { icon: 'create-outline',        text: '세트, 무게, 횟수를 기록하세요'   },
             { icon: 'camera-outline',        text: '운동 완료 카드 사진을 생성하세요' },

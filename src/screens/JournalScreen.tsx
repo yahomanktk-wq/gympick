@@ -14,6 +14,7 @@ import {
   Platform,
   PixelRatio,
   ActionSheetIOS,
+  RefreshControl,
 } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -37,7 +38,8 @@ import { syncSplitProgress } from '../lib/splitProgress';
 import { sessionTargetsKo } from '../lib/sessionTargets';
 import { getTodayTargets, isRestToday, getNextTargets, collectRoutineMuscles } from '../lib/splitUtils';
 import { getSessionPRMachines } from '../data/workoutSessions';
-import { fetchWorkoutLogs } from '../lib/db';
+import { fetchWorkoutLogs, invalidateWorkoutLogsCache } from '../lib/db';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { deleteWorkoutSession } from '../lib/db/workouts';
 import { removeSession } from '../data/sessionStore';
 import { deleteFeedPostBySession, fetchFeedPostPublicStatusBatch } from '../lib/db/feedPosts';
@@ -49,6 +51,7 @@ import PostWorkoutLogModal, {
   getFontSet, getLayoutType,
   type OverlayStyle, type SetEntry, type ExerciseInfo,
 } from './flow/PostWorkoutLogModal';
+import FckingOverlay from './flow/photo/FckingOverlay';
 import MachineDetailModal from './flow/MachineDetailModal';
 import WorkoutLogSummaryModal from './flow/WorkoutLogSummaryModal';
 import SessionStaffFeedback from '../components/journal/SessionStaffFeedback';
@@ -673,6 +676,7 @@ function SessionDetailModal({
     if (layout === 'f') return <PosterOverlay {...commonProps} fontSet={fs} />;
     if (layout === 'g') return <RosterOverlay {...commonProps} fontSet={fs} />;
     if (layout === 'h') return <CardsOverlayH {...commonProps} fontSet={fs} />;
+    if (layout === 'i') return <FckingOverlay {...commonProps} fontSet={fs} />;
     return null;
   }
 
@@ -1174,13 +1178,22 @@ export default function JournalScreen() {
   const route = useRoute<any>();
   const userId = user?.id ?? '';
 
+  // 2026-12-02: 당겨서 새로고침 — 운동기록 캐시를 비우고 다시 불러온다
+  const { refreshing, refreshKey, onRefresh, endRefresh } = usePullToRefresh(() => {
+    if (userId) invalidateWorkoutLogsCache(userId);
+  });
+
   const { data: fetchedSessions, loading, refetch } = useFetch(
     () => {
       perfStart('JournalScreen:fetchWorkoutLogs');
       return fetchWorkoutLogs(userId).finally(() => perfEnd('JournalScreen:fetchWorkoutLogs'));
     },
-    [userId],
+    [userId, refreshKey],
   );
+
+  useEffect(() => {
+    if (!loading) endRefresh();
+  }, [loading, endRefresh]);
 
   useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
 
@@ -1275,7 +1288,11 @@ export default function JournalScreen() {
         )}
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={st.scroll}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={st.scroll}
+        refreshControl={user ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.textSub} colors={[C.accent]} progressBackgroundColor={C.surface} /> : undefined}
+      >
 
         {/* Guest state */}
         {!user ? (
@@ -1291,7 +1308,7 @@ export default function JournalScreen() {
               <Text style={st.emptySignInTxt}>로그인</Text>
             </TouchableOpacity>
           </View>
-        ) : loading ? (
+        ) : loading && !fetchedSessions ? (
           <View style={st.emptyState}>
             <ActivityIndicator size="large" color={C.accent} />
           </View>
@@ -1330,7 +1347,15 @@ export default function JournalScreen() {
               <View style={[st.emptyState, { marginTop: 0, paddingTop: 40 }]}>
                 <Ionicons name="barbell-outline" size={48} color={C.textDim} />
                 <Text style={st.emptyTitle}>아직 운동일지가 없어요</Text>
-                <Text style={st.emptySub}>"기록" 버튼을 눌러 첫 운동을 기록하세요.</Text>
+                <Text style={st.emptySub}>오늘 사용한 머신으로 첫 운동을 기록해보세요.</Text>
+                {/* 2026-12-02: 빈 상태에서 바로 기록 시작 */}
+                <TouchableOpacity
+                  style={st.emptySignInBtn}
+                  activeOpacity={0.85}
+                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setLogVisible(true); }}
+                >
+                  <Text style={st.emptySignInTxt}>첫 운동 기록하기</Text>
+                </TouchableOpacity>
               </View>
             )}
           </>
