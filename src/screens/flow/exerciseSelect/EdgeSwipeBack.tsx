@@ -28,10 +28,13 @@ export default function EdgeSwipeBack({ enabled, onBack, children }: Props) {
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
 
+  // 2026-12-11 버그 수정: 응답자(responder)가 정해지기 전에는 g.x0가 0으로 들어와
+  //   'g.x0 <= EDGE_W'가 항상 참이 됐다 → 무게/횟수 가로 스크롤을 오른쪽으로 밀어도 뒤로 가던 문제.
+  //   손가락을 댄 실제 시작 위치(moveX - dx)로 가장자리 여부를 판단한다.
   const responder = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_e, g) =>
       enabledRef.current &&
-      g.x0 <= EDGE_W &&
+      g.moveX - g.dx <= EDGE_W &&
       g.dx > 8 &&
       Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
     onPanResponderMove: (_e, g) => {

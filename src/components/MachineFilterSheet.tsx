@@ -26,6 +26,7 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AnimatedCheckbox from './motion/AnimatedCheckbox';
 import * as Haptics from 'expo-haptics';
 import { C, R } from '../theme';
 import { getBrandLogo } from '../lib/brands/brandLogoStore';
@@ -359,12 +360,8 @@ function OptionRow({ label, selected, onPress }: { label: string; selected: bool
 function BrandRow({ name, logo, selected, onPress }: { name: string; logo?: number; selected: boolean; onPress: () => void }) {
   return (
     <TouchableOpacity style={fs.brandRow} onPress={onPress} activeOpacity={0.7}>
-      <Ionicons
-        name={selected ? 'checkbox' : 'square-outline'}
-        size={20}
-        color={selected ? C.accent : C.textDim}
-        style={{ marginRight: 10 }}
-      />
+      {/* 2026-12-15: 체크할 때 박스가 채워지고 체크 선이 그려짐 */}
+      <View style={{ marginRight: 10 }}><AnimatedCheckbox checked={selected} size={20} /></View>
       <View style={fs.brandLogoBox}>
         {logo ? (
           <Image source={logo} style={{ width: 26, height: 26 }} resizeMode="contain" />

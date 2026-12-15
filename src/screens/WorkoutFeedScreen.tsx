@@ -41,6 +41,7 @@ import { MACHINES } from '../data';
 import { getOunwanImageSources } from '../lib/photoImageUrl';
 import { publicNickname } from '../lib/displayName';
 import FallbackImage from '../components/common/FallbackImage';
+import FeedSkeleton from '../components/feed/FeedSkeleton';
 
 // ── 상수 ─────────────────────────────────────────────────────────────────────
 
@@ -406,8 +407,9 @@ export default function WorkoutFeedScreen() {
         />
       )}
 
-      {activeTab === '내 헬스장' && homeFeed.loading ? null
-        : activeTab === '주변 5km' && (nearby.permission === 'checking' || (nearby.permission === 'granted' && nearby.loading)) ? null
+      {/* 2026-12-15: 불러오는 동안 빈 화면 대신 카드 자리표시 */}
+      {activeTab === '내 헬스장' && homeFeed.loading ? <FeedSkeleton cardW={GRID_CARD_W} gap={GRID_GAP} pad={GRID_PAD} />
+        : activeTab === '주변 5km' && (nearby.permission === 'checking' || (nearby.permission === 'granted' && nearby.loading)) ? <FeedSkeleton cardW={GRID_CARD_W} gap={GRID_GAP} pad={GRID_PAD} />
         : activeTab === '주변 5km' && nearby.permission === 'denied' ? (
         <LocationPermissionPrompt onPress={nearby.requestPermission} />
       ) : filtered.length === 0 ? (

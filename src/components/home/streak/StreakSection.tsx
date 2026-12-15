@@ -13,6 +13,7 @@ import { computeStreakWithSplit } from '../../../lib/streak/computeStreak';
 import { buildCheckRow } from '../../../lib/streak/weekChecks';
 import { streakLevel, type StreakTone } from '../../../lib/streak/streakLevels';
 import StreakChecks from './StreakChecks';
+import TextReveal from '../../motion/TextReveal';
 
 const TONE_COLOR: Record<StreakTone, string> = {
   start:  C.textSub,
@@ -41,15 +42,18 @@ export default function StreakSection({ sessions, splitConfig, onPress }: Props)
       onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress?.(); }}
     >
       <View style={st.left} accessible accessibilityLabel={`${level.word}, ${streak}일 연속 운동`}>
-        <Text
-          style={[st.word, { color: TONE_COLOR[level.tone] }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-        >
-          {level.word}
-        </Text>
-        <Text style={st.days}>{streak}일</Text>
+        {/* 2026-12-15: 단계 단어·일수가 바뀌면 아래에서 올라오며 나타남 (두 번째 줄은 한 박자 늦게) */}
+        <TextReveal revealKey={`${level.word}-${streak}`} style={{ alignItems: 'center', alignSelf: 'stretch' }}>
+          <Text
+            style={[st.word, { color: TONE_COLOR[level.tone] }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {level.word}
+          </Text>
+          <Text style={st.days}>{streak}일</Text>
+        </TextReveal>
       </View>
       <StreakChecks row={row} />
     </TouchableOpacity>

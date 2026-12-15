@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { C } from '../theme';
 import { getMachineImageUrl } from '../lib/machineImageUrl';
 import { getBrandCopyrightStatus } from '../data/brandCopyrightStore';
+import ImageShimmer from './motion/ImageShimmer';
 
 interface Props {
   machineId: string;
@@ -22,6 +23,7 @@ interface Props {
 
 export default function MachineThumb({ machineId, brand, size = 48 }: Props) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);   // 2026-12-15: 뜨기 전까지 쉬머
   const approved = getBrandCopyrightStatus(brand);
   const radius = Math.round(size * 0.2);
 
@@ -39,9 +41,11 @@ export default function MachineThumb({ machineId, brand, size = 48 }: Props) {
           cachePolicy="memory-disk"
           autoplay={false}
           transition={150}
+          onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
         />
       )}
+      {!failed && !loaded && <ImageShimmer tone="light" />}
       {!approved && !failed && (
         <View style={s.lockOverlay}>
           <Ionicons name="lock-closed" size={Math.round(size * 0.3)} color="#FFFFFF" style={{ opacity: 0.9 }} />

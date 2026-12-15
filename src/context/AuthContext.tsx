@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { toKoreanAuthError } from '../lib/authErrorMessage';
 import { Platform } from 'react-native';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
@@ -253,7 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: trimmedEmail,
       password,
     });
-    if (error) return { error: error.message };
+    if (error) return { error: toKoreanAuthError(error.message) };   // 2026-12-15: 영어 에러 → 한글 안내
     if (data.user) {
       await ensureProfileExists(data.user);
       const profileData = await fetchProfileData(data.user.id);

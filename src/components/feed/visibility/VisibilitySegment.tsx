@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { C, R } from '../../../theme';
+import SlidingIndicator from '../../motion/SlidingIndicator';
 import { VISIBILITY_META, VISIBILITY_ORDER, type FeedVisibility } from '../../../lib/feedVisibility';
 
 // 2026-11-28: 운동 사진(오운완 업로드) 화면용 공개 범위 — 가로 3칸 선택 + 아래 설명 한 줄
@@ -31,7 +32,7 @@ export default function VisibilitySegment({ value, canUseGym, onChange }: Props)
           return (
             <TouchableOpacity
               key={v}
-              style={[s.seg, selected && s.segSelected, locked && { opacity: 0.45 }]}
+              style={[s.seg, locked && { opacity: 0.45 }]}
               activeOpacity={0.8}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -50,6 +51,15 @@ export default function VisibilitySegment({ value, canUseGym, onChange }: Props)
             </TouchableOpacity>
           );
         })}
+        {/* 2026-12-15: 선택 테두리가 칸 사이를 미끄러져 이동 (칸 위에 반투명으로 얹음) */}
+        <SlidingIndicator
+          count={VISIBILITY_ORDER.length}
+          index={VISIBILITY_ORDER.indexOf(value)}
+          gap={8}
+          radius={R.inner}
+          color={C.accentBg}
+          style={{ borderWidth: 1, borderColor: C.accent + '70' }}
+        />
       </View>
       <Text style={[s.desc, lockNote && { color: C.warning }]}>{desc}</Text>
     </View>

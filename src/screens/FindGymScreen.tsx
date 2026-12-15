@@ -23,6 +23,7 @@ const SCREEN_W = Dimensions.get('window').width;
 const GRID_GAP = 8;
 const CARD_W   = (SCREEN_W - 32 - GRID_GAP) / 2;  // 16px h-padding each side
 import { Ionicons } from '@expo/vector-icons';
+import IconSwap from '../components/motion/IconSwap';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import GymMapView from '../components/GymMapView';
 import { C, R, T } from '../theme';
@@ -695,10 +696,14 @@ export default function FindGymScreen() {
             onPress={toggleFavoriteTab}
             activeOpacity={0.75}
           >
-            <Ionicons
-              name={activeTab === 'favorite' ? 'heart' : 'heart-outline'}
+            {/* 2026-12-15: 빈 하트 ↔ 채운 하트가 크기·투명도로 변신 */}
+            <IconSwap
+              on={activeTab === 'favorite'}
+              onIcon="heart"
+              offIcon="heart-outline"
+              onColor="#ff4d6d"
+              offColor={C.textSub}
               size={18}
-              color={activeTab === 'favorite' ? '#ff4d6d' : C.textSub}
             />
           </TouchableOpacity>
         </View>

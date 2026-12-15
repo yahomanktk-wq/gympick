@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import LikeHeart from '../../motion/LikeHeart';
 import * as Haptics from 'expo-haptics';
 import { C, R } from '../../../theme';
 import { useOunwanLike, isLikeablePostId } from './useOunwanLike';
@@ -23,6 +23,9 @@ interface Props {
 export default function OunwanLikeButton({ postId, likeCount, isMine, userId, disabled }: Props) {
   const { liked, count, toggle } = useOunwanLike(postId, likeCount, userId);
   const [showLikers, setShowLikers] = useState(false);
+  // 2026-12-15: 하트 팝 애니메이션 (누를 때마다 popKey 증가, 좋아요가 될 때만 점 퍼짐)
+  const [popKey, setPopKey] = useState(0);
+  const [burst, setBurst]   = useState(false);
 
   if (!isLikeablePostId(postId)) return null;
 
@@ -34,6 +37,8 @@ export default function OunwanLikeButton({ postId, likeCount, isMine, userId, di
     if (!userId) { Alert.alert('로그인하면 하트를 누를 수 있어요'); return; }
     if (disabled) return;
     Haptics.impactAsync(liked ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
+    setBurst(!liked);
+    setPopKey(k => k + 1);
     const ok = await toggle();
     if (!ok) Alert.alert('하트를 누르지 못했어요', '잠시 후 다시 시도해 주세요.');
   }
@@ -49,7 +54,7 @@ export default function OunwanLikeButton({ postId, likeCount, isMine, userId, di
         disabled={!isMine && disabled}
         hitSlop={6}
       >
-        <Ionicons name={filled ? 'heart' : 'heart-outline'} size={22} color={filled ? C.danger : C.textSub} />
+        <LikeHeart filled={filled} size={22} popKey={popKey} burst={burst} />
         <Text style={[s.count, filled && { color: C.text }]}>{count}</Text>
       </TouchableOpacity>
       {isMine && <LikersModal visible={showLikers} postId={postId} onClose={() => setShowLikers(false)} />}

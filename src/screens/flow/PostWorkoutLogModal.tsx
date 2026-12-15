@@ -87,6 +87,12 @@ import {
 import RecentWorkoutHint from '../../components/home/RecentWorkoutHint';
 import SetCardHeader from '../../components/workoutLog/SetCardHeader';
 import MachineCardsOverlay from './photo/MachineCardsOverlay';
+import ToastHost from '../../components/motion/ToastHost';
+import { showToast } from '../../components/motion/toastStore';
+import SuccessCheck from '../../components/motion/SuccessCheck';
+import AnimatedNumber from '../../components/motion/AnimatedNumber';
+import Confetti from '../../components/motion/Confetti';
+import ShimmerText from '../../components/motion/ShimmerText';
 import FckingOverlay, { FCKING_FONT } from './photo/FckingOverlay';
 import MachineSearchBar from './exerciseSelect/MachineSearchBar';
 import ExerciseGridCard from './exerciseSelect/ExerciseGridCard';
@@ -435,10 +441,11 @@ function Stepper({ value, onChange, step = 1, min = 0, max = WEIGHT_DIRECT_INPUT
           onPress={() => { focusedRef.current = true; setText(formatStepperText(value, allowDecimal)); setEditing(true); }}
           activeOpacity={0.7}
         >
-          <Text style={s.stepperVal} numberOfLines={1}>{display}</Text>
+          {/* 2026-12-15: ± 누를 때 바뀐 자릿수만 튀어 오름 */}
+          <View style={s.stepperValBox}><AnimatedNumber value={String(display)} style={s.stepperValNum} fontSize={28} /></View>
         </TouchableOpacity>
       ) : (
-        <Text style={s.stepperVal} numberOfLines={1}>{display}</Text>
+        <View style={s.stepperValBox}><AnimatedNumber value={String(display)} style={s.stepperValNum} fontSize={28} /></View>
       )}
       {!editing && (
         <TouchableOpacity
@@ -1323,8 +1330,9 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   );
 }
 
-// --- Set Progress Banner (이전 세트 요약 — SetLoggingStep 상단에 표시)
-// 2026-12-04: 입력 중인 마지막 세트를 빼고 '이전 세트'로 표시 (세트 1 입력 중에 '기록한 세트 1'이 뜨던 문제)
+// --- Set Progress Banner (추가된 세트 요약 — SetLoggingStep 상단에 표시)
+// 2026-12-04: 세트 1만 있을 때는 숨김 (세트 1 입력 중에 '기록한 세트 1'이 뜨던 문제)
+// 2026-12-11: 세트 2가 생기면 새 세트까지 바로 포함해서 '추가된 세트'로 표시
 // 2026-09-05: "완료된 세트"는 실제로는 아직 다 채워지지 않은 세트도 포함해서
 // 오해 소지가 있다는 피드백으로 "기록한 세트"로 명칭 변경, 테두리도 눈에
 // 띄도록 accent(라임그린)로 변경.
@@ -1341,7 +1349,7 @@ function SetProgressBanner({
       <View style={s.setProgressHeader}>
         <Ionicons name="checkmark-circle" size={13} color={C.accent} />
         <Text style={s.setProgressHeaderText} numberOfLines={1}>
-          이전 세트{machineName ? ` · ${machineName}` : ''}
+          추가된 세트{machineName ? ` · ${machineName}` : ''}
         </Text>
         <View style={s.setProgressCountBadge}>
           <Text style={s.setProgressCountText}>{sets.length}</Text>
@@ -1683,11 +1691,10 @@ function SetLoggingStep({ exercise, sets, note, freeWeights, onChange, onAdd, on
     <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
       <NavHeader title="세트 기록" onBack={onBack} onClose={onClose} />
       <StepBar total={5} current={2} />
-      {/* 2026-12-04: 지금 입력 중인 마지막 세트는 아래 카드에 있으므로 배너에서 제외 —
-          세트가 2개 이상일 때만 '이전 세트'로 표시 (저장 데이터는 sets 전체 그대로) */}
+      {/* 세트가 2개 이상일 때만 표시. 2026-12-11: 새로 추가한 세트도 바로 포함, 이름 '추가된 세트' */}
       {completedSets.length > 1 && (
         <SetProgressBanner
-          sets={completedSets.slice(0, -1)}
+          sets={completedSets}
           machineName={exercise.name}
         />
       )}
@@ -3653,7 +3660,7 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
       }
 
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('저장 완료', '인증샷과 운동 루틴 카드가 저장되었습니다.');
+      showToast('인증샷과 운동 루틴 카드를 저장했어요');   // 2026-12-15: 확인 버튼 없는 토스트로
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (error) {
@@ -3686,7 +3693,7 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
       await MediaLibrary.saveToLibraryAsync(capturedUri);
 
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('저장 완료', '오버레이 이미지 저장되었습니다.\n앱에서 이미지를 영상 위에 올려서 사용하시면되요!');
+      showToast('오버레이 이미지를 저장했어요. 영상 편집 앱에서 영상 위에 올려 쓰세요');   // 2026-12-15: 토스트로
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (error) {
@@ -3784,7 +3791,7 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
           }
         } catch (e) {
           console.error('[Instagram] 공유 실패:', e);
-          Alert.alert('저장 완료', `${assets.length}장이 갤러리에 저장되었습니다.`);
+          showToast(`${assets.length}장을 갤러리에 저장했어요`);   // 2026-12-15: 토스트로
         }
       }
     } catch (error) {
@@ -4859,6 +4866,8 @@ export function WorkoutDoneStep({ gym, exercises, logs, detectedPRs, selectedMus
             style={StyleSheet.absoluteFill}
           />
           <View style={s.sumHeaderTopRow}>
+            {/* 2026-12-15: 방금 저장했을 때만 성공 체크 애니메이션 */}
+            {!isReview && <SuccessCheck size={22} delay={150} />}
             <Text style={s.sumHeaderTag}>{isReview ? '운동일지 요약' : '운동일지 저장 완료'}</Text>
           </View>
           <View style={s.sumHeaderBottom}>
@@ -5348,7 +5357,10 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
   function handleFillFromLast(record: PastRecord) {
     if (!currentExerciseId || record.sets.length === 0) return;
     const id = currentExerciseId;
-    const apply = () => setLogs(prev => ({ ...prev, [id]: record.sets.map(st => ({ weight: st.weight, reps: st.reps })) }));
+    const apply = () => {
+      setLogs(prev => ({ ...prev, [id]: record.sets.map(st => ({ weight: st.weight, reps: st.reps })) }));
+      showToast(`지난번 ${record.sets.length}개 세트를 불러왔어요`);   // 2026-12-15
+    };
     const cur = logs[id] ?? [];
     if (cur.length > 1) {
       Alert.alert('지난번 기록으로 바꿀까요?', `지금 입력한 ${cur.length}개 세트가 지난번 ${record.sets.length}개 세트로 바뀌어요.`, [
@@ -6084,7 +6096,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
           <View style={s.savingOverlay}>
             <View style={s.savingCard}>
               <Ionicons name="barbell-outline" size={32} color={C.accent} />
-              <Text style={s.savingText}>운동일지를 저장 중입니다 💪</Text>
+              {/* 2026-12-15: 저장 중 문구 위로 빛 띠가 지나감 */}
+              <ShimmerText text="운동일지를 저장 중입니다 💪" style={s.savingText} />
               <View style={s.savingBarBg}>
                 <Animated.View
                   style={[
@@ -6105,6 +6118,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
         {/* PR Celebration overlay */}
         {prCelebration && (
           <View style={s.prOverlay}>
+            {/* 2026-12-15: 신기록 달성 컨페티 (카드 위쪽에서 터짐) */}
+            <Confetti key={`${prCelebration.name}-${prCelebration.weight}-${prCelebration.reps}`} originX={SCREEN_W / 2} originY={Dimensions.get('window').height * 0.36} />
             <View style={s.prOverlayCard}>
               <Text style={s.prOverlayEmoji}>🎉</Text>
               <Text style={s.prOverlayTitle}>신기록 달성!</Text>
@@ -6122,6 +6137,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
           </View>
         )}
 
+        {/* 2026-12-15: 모달 안 토스트 (앱 최상단 토스트는 모달에 가려짐) */}
+        <ToastHost />
       </View>
       </SafeAreaProvider>
     </Modal>
@@ -6282,6 +6299,8 @@ const s = StyleSheet.create({
   stepper:     { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: R.inner, overflow: 'hidden' },
   stepperBtn:  { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   stepperVal:  { width: 84, textAlign: 'center', fontSize: 28, fontWeight: '900', color: C.text, fontVariant: ['tabular-nums'] },
+  stepperValBox: { width: 84, alignItems: 'center' },   // 2026-12-15 숫자 팝인
+  stepperValNum: { fontSize: 28, fontWeight: '900', color: C.text, fontVariant: ['tabular-nums'] },
   stepperValEditing: {
     width: 84, height: 56, textAlign: 'center', fontSize: 28, fontWeight: '900', color: C.text,
     fontVariant: ['tabular-nums'], padding: 0, margin: 0,
@@ -6374,7 +6393,7 @@ const s = StyleSheet.create({
 
   // --- Workout summary (완료 화면: 점진적 과부하 비교)
   sumHeader:         { height: 260, borderRadius: R.card, overflow: 'hidden', backgroundColor: C.surface, marginBottom: 18, position: 'relative' },
-  sumHeaderTopRow:   { position: 'absolute', top: 16, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sumHeaderTopRow:   { position: 'absolute', top: 16, left: 16, right: 16, flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 8 },  // 2026-12-15: 성공 체크 + 문구 나란히
   sumHeaderTag:      { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: C.text + 'a0' },
   sumHeaderBottom:   { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 10 },
   sumBadge:          { paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.pill, backgroundColor: C.text + '18', borderWidth: 1, borderColor: C.text + '25' },

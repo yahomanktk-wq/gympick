@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { AuthProvider } from './src/context/AuthContext';
+import ToastHost from './src/components/motion/ToastHost';
 import { supabase } from './src/lib/supabase';
 import { fetchAppUpdateConfig, getUpdateStatus, type UpdateStatus } from './src/lib/db/appUpdate';
 import AppUpdateModal from './src/components/AppUpdateModal';
@@ -229,6 +230,8 @@ export default function App() {
           onDismiss={() => setUpdateDismissed(true)}
         />
 
+        {/* 2026-12-15: 앱 화면용 토스트 (모달 안에서는 모달 자체 ToastHost가 보여줌) */}
+        <ToastHost />
         <StatusBar style="light" />
       </SafeAreaProvider>
     </AuthProvider>

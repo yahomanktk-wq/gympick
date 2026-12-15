@@ -60,6 +60,8 @@ import { VISIBILITY_META } from '../lib/feedVisibility';
 import type { FeedPostStatus } from '../lib/db/feedPosts';
 import GymPickLogo from '../components/GymPickLogo';
 import * as Haptics from 'expo-haptics';
+import JournalSkeleton from '../components/journal/JournalSkeleton';
+import { FadeIn } from '../components/motion/Skeleton';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -1309,11 +1311,10 @@ export default function JournalScreen() {
             </TouchableOpacity>
           </View>
         ) : loading && !fetchedSessions ? (
-          <View style={st.emptyState}>
-            <ActivityIndicator size="large" color={C.accent} />
-          </View>
+          // 2026-12-15: 스피너 대신 자리표시 → 불러오면 부드럽게 나타남
+          <JournalSkeleton />
         ) : (
-          <>
+          <FadeIn>
             {/* Stats strip */}
             {sessions.length > 0 && (
               <View style={st.statsRow}>
@@ -1358,7 +1359,7 @@ export default function JournalScreen() {
                 </TouchableOpacity>
               </View>
             )}
-          </>
+          </FadeIn>
         )}
 
         <View style={{ height: 40 }} />

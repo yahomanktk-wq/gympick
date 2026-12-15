@@ -10,12 +10,15 @@ import {
   Platform,
   ScrollView,
   Alert,
+  Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { C, R } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
+import { useShake } from '../../components/motion/useShake';
+import { FadeIn } from '../../components/motion/Skeleton';
 
 interface Props {
   onSignUp:         () => void;
@@ -28,6 +31,8 @@ export default function SignInScreen({ onSignUp, onForgotPassword }: Props) {
   const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
   const [error,    setError]    = useState<string | null>(null);
+  // 2026-12-15: 로그인 실패·빈 입력이면 입력칸을 좌우로 흔들고 빨간 테두리
+  const { shakeStyle, shake } = useShake();
   const [loading,  setLoading]  = useState(false);
 
   async function handleGoogleSignIn() {
@@ -53,12 +58,13 @@ export default function SignInScreen({ onSignUp, onForgotPassword }: Props) {
     const e = email.trim();
     if (!e || !password) {
       setError('이메일과 비밀번호를 입력해주세요.');
+      shake();
       return;
     }
     setLoading(true);
     const result = await signIn(e, password);
     setLoading(false);
-    if (result.error) setError(result.error);
+    if (result.error) { setError(result.error); shake(); }
   }
 
   return (
@@ -82,7 +88,7 @@ export default function SignInScreen({ onSignUp, onForgotPassword }: Props) {
         </Text>
 
         {/* Fields */}
-        <View style={s.fields}>
+        <Animated.View style={[s.fields, { borderColor: error ? C.danger : 'transparent' }, shakeStyle]}>
           <TextInput
             style={s.input}
             placeholder="이메일"
@@ -105,7 +111,7 @@ export default function SignInScreen({ onSignUp, onForgotPassword }: Props) {
             returnKeyType="done"
             onSubmitEditing={handleSignIn}
           />
-        </View>
+        </Animated.View>
 
         {/* 비밀번호 재설정 링크 */}
         <TouchableOpacity
@@ -120,10 +126,13 @@ export default function SignInScreen({ onSignUp, onForgotPassword }: Props) {
 
         {/* Error */}
         {error && (
-          <View style={s.errorBox}>
-            <Ionicons name="alert-circle-outline" size={15} color="#ff6b6b" />
-            <Text style={s.errorText}>{error}</Text>
-          </View>
+          // 2026-12-15: 감싸는 뷰도 가로로 늘려야 문구 칸(flex:1) 너비가 0이 되지 않음
+          <FadeIn key={error} duration={280} style={{ alignSelf: 'stretch' }}>
+            <View style={s.errorBox}>
+              <Ionicons name="alert-circle-outline" size={15} color="#ff6b6b" />
+              <Text style={s.errorText}>{error}</Text>
+            </View>
+          </FadeIn>
         )}
 
         {/* Sign In button */}
@@ -211,6 +220,7 @@ const s = StyleSheet.create({
     borderRadius: R.card,
     overflow: 'hidden',
     marginBottom: 12,
+    borderWidth: 1,          // 2026-12-15: 에러 때 빨간 테두리 (평소 투명)
   },
   input: {
     paddingHorizontal: 16,

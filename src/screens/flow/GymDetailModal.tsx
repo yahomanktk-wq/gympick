@@ -35,6 +35,7 @@ import { useAuth } from '../../context/AuthContext';
 import { track } from '../../lib/analytics';
 import { useNavigation } from '@react-navigation/native';
 import { C, R, T } from '../../theme';
+import SlidingIndicator from '../../components/motion/SlidingIndicator';
 import { fetchGymWithMachines } from '../../lib/db/gyms';
 import { GymWithMachines } from '../../data/types';
 import { GYM_DETAILS } from '../../data/gymDetails';
@@ -468,10 +469,12 @@ export default function GymDetailModal({ visible, gymId, onClose, initialMachine
 
         {/* ── Tab bar ── */}
         <View style={s.tabBar}>
+          {/* 2026-12-15: 선택 표시가 탭 사이를 미끄러져 이동 */}
+          <SlidingIndicator count={TAB_ORDER.length} index={TAB_ORDER.indexOf(activeTab)} inset={4} color={C.accent} radius={R.pill} />
           {TAB_ORDER.map((tab) => (
             <TouchableOpacity
               key={tab}
-              style={[s.tabBtn, activeTab === tab && s.tabBtnActive]}
+              style={s.tabBtn}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); goToTab(tab); }}
               activeOpacity={0.8}
             >
