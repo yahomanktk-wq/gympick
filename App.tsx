@@ -193,7 +193,15 @@ export default function App() {
               <Stack.Screen name="Onboarding" component={OnboardingScreen} />
             ) : null}
             <Stack.Screen name="Main"              component={TabNavigator}            options={{ gestureEnabled: false }} />
-            <Stack.Screen name="WorkoutFeed"      component={WorkoutFeedScreen}       options={{ gestureEnabled: true, fullScreenGestureEnabled: true }} />
+            {/* 2026-12-18: 홈 맨 아래에서 더 끌어올려 들어오면(params.from === 'bottom') 아래에서 위로 올라옴. 닫기는 기존처럼 왼쪽→오른쪽으로 쓸기.
+                그 외 진입(사진 탭·더보기 버튼 등)은 기존처럼 오른쪽에서 */}
+            <Stack.Screen
+              name="WorkoutFeed"
+              component={WorkoutFeedScreen}
+              options={({ route }) => ((route.params as { from?: string } | undefined)?.from === 'bottom'
+                ? { animation: 'slide_from_bottom', gestureEnabled: true, fullScreenGestureEnabled: true }
+                : { gestureEnabled: true, fullScreenGestureEnabled: true })}
+            />
             <Stack.Screen name="WorkoutAnalytics" component={WorkoutAnalyticsScreen}  options={{ gestureEnabled: true, fullScreenGestureEnabled: true }} />
             <Stack.Screen name="MachineRanking"   component={MachineRankingScreen}    options={{ gestureEnabled: true, fullScreenGestureEnabled: true }} />
             <Stack.Screen name="MachineHistory"   component={MachineHistoryScreen}    options={{ gestureEnabled: true, fullScreenGestureEnabled: true }} />

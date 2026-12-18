@@ -24,6 +24,7 @@ import { WorkoutLog, WorkoutFeedPost, UserSplitConfig, WeekdaySplit } from '../d
 import { fetchWorkoutLogs, invalidateWorkoutLogsCache } from '../lib/db';
 import { invalidateActiveFeedPostsCache } from '../data/feedPostsCache';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { useOverscrollToNavigate } from '../hooks/useOverscrollToNavigate';
 import { getActiveFeedPostsCached } from '../data/feedPostsCache';
 import { fetchActiveFeedPosts } from '../lib/db/feedPosts';
 import { fetchSplitConfig } from '../lib/db/splitRoutine';
@@ -219,6 +220,11 @@ export default function HomeScreen() {
   // "더보기" 버튼 전용 — 개별 오운완 게시물 탭(handleFeedPress)과는 별도로,
   // "더보기" 버튼 탭 횟수만 집계하기 위해 분리함.
   const handleFeedMorePress = useCallback(() => { track('ounwan_more'); nav.navigate('WorkoutFeed'); }, [nav]);
+  // 2026-12-18: 맨 아래에서 한 번 더 끌어올리면 '오늘의 오운완'으로 이동
+  const overscroll = useOverscrollToNavigate(useCallback(() => {
+    track('ounwan_more', { source: 'overscroll' });
+    nav.navigate('WorkoutFeed', { from: 'bottom' }); // 아래에서 위로 올라오는 전환 (App.tsx)
+  }, [nav]));
 
   return (
     <SafeAreaView style={st.safe} edges={['top']}>
@@ -226,6 +232,10 @@ export default function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={st.scroll}
+        onScroll={overscroll.onScroll}
+        onScrollBeginDrag={overscroll.onScrollBeginDrag}
+        onScrollEndDrag={overscroll.onScrollEndDrag}
+        scrollEventThrottle={overscroll.scrollEventThrottle}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.textSub} colors={[C.accent]} progressBackgroundColor={C.surface} />}
       >
 
@@ -350,6 +360,7 @@ export default function HomeScreen() {
           posts={ounwanPosts}
           onPressPost={handleFeedPress}
           onMorePress={handleFeedMorePress}
+          pull={overscroll.pull}
         />
 
         <View style={{ height: 32 }} />

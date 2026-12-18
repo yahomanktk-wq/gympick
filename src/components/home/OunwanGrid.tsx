@@ -5,13 +5,13 @@
 
 import React from 'react';
 import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
 import { C, R } from '../../theme';
 import { screenPad } from '../../theme/responsive';
 import type { WorkoutFeedPost } from '../../data/types';
 import { getOunwanImageSources } from '../../lib/photoImageUrl';
 import FallbackImage from '../common/FallbackImage';
+import OunwanMoreButton from './OunwanMoreButton';
+import type { OverscrollPull } from '../../hooks/useOverscrollToNavigate';
 
 const MAX_ITEMS = 9;
 const COLS = 3;
@@ -46,25 +46,17 @@ const OunwanGridCell = React.memo(({ post, onPress }: { post: WorkoutFeedPost; o
   );
 });
 
-const MoreButton = React.memo(({ onPress }: { onPress: () => void }) => (
-  <TouchableOpacity
-    style={st.more}
-    activeOpacity={0.7}
-    onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }}
-  >
-    <Text style={st.moreText}>오운완 더보기</Text>
-    <Ionicons name="chevron-forward" size={14} color={C.accent} />
-  </TouchableOpacity>
-));
 
 interface Props {
   posts:       WorkoutFeedPost[];
   title?:      string;
   onPressPost: () => void;
   onMorePress: () => void;
+  /** 2026-12-18: 홈 스크롤 맨 아래 더 당기기 상태 (더보기 버튼 표시용) */
+  pull?:       OverscrollPull;
 }
 
-function OunwanGrid({ posts, title, onPressPost, onMorePress }: Props) {
+function OunwanGrid({ posts, title, onPressPost, onMorePress, pull }: Props) {
   if (posts.length === 0) {
     return (
       <View style={st.empty}>
@@ -80,7 +72,7 @@ function OunwanGrid({ posts, title, onPressPost, onMorePress }: Props) {
           <OunwanGridCell key={post.id} post={post} onPress={onPressPost} />
         ))}
       </View>
-      <MoreButton onPress={onMorePress} />
+      <OunwanMoreButton onPress={onMorePress} pull={pull} />
     </View>
   );
 }
@@ -106,15 +98,6 @@ const st = StyleSheet.create({
     width:  CELL_W,
     height: CELL_H,
   },
-  more: {
-    flexDirection:  'row',
-    alignItems:     'center',
-    justifyContent: 'center',
-    gap:            2,
-    marginTop:      16,
-    paddingVertical: 12,
-  },
-  moreText: { fontSize: 13, fontWeight: '700', color: C.accent },
   empty: {
     marginHorizontal: screenPad,
     marginBottom:     16,
