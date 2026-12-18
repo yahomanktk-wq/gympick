@@ -153,7 +153,7 @@ const s = StyleSheet.create({
   bubbleMine:   { backgroundColor: C.accent },
   bubbleOther:  { backgroundColor: C.surfaceHigh },
   bubbleText:   { color: C.text, fontSize: 14, lineHeight: 20 },
-  time:         { color: C.textDim, fontSize: 10 },
+  time:         { color: C.textSub, fontSize: 10 },
   inputBar:     { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border },
   closedText:   { color: C.textSub, fontSize: 13, textAlign: 'center', paddingVertical: 10 },
 });

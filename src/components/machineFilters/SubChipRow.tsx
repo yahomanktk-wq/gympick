@@ -58,7 +58,7 @@ export default function SubChipRow({ title, options, selected, onSelect, style, 
 const s = StyleSheet.create({
   wrap:   { marginBottom: 6 },
   row:    { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  title:  { fontSize: 11, fontWeight: '700', color: C.textDim, marginRight: 6 },
+  title:  { fontSize: 11, fontWeight: '700', color: C.textSub, marginRight: 6 },
   chip:   { paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.pill },
   chipOn: { backgroundColor: C.accentBg },
   text:   { fontSize: 12, fontWeight: '500', color: C.textSub },

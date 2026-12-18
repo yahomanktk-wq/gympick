@@ -104,6 +104,6 @@ const styles = StyleSheet.create({
   },
   secondaryBtnTxt: {
     ...T.label,
-    color: C.textDim,
+    color: C.textSub,
   },
 });

@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   },
   gymCardMeta: {
     fontSize:   12,
-    color:      C.textDim,
+    color: C.textSub,
     fontWeight: '600',
   },
   gymCardArrow: {

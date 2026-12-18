@@ -42,7 +42,7 @@ export default function OlympicResultScreen({
       <View style={s.nav}>
         <View style={s.navBtn} />
         <Text style={s.navTitle}>결과</Text>
-        <TouchableOpacity style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
           <Ionicons name="close" size={20} color={C.textSub} />
         </TouchableOpacity>
       </View>
@@ -134,7 +134,7 @@ const s = StyleSheet.create({
     borderWidth: 2, justifyContent: 'center', alignItems: 'center',
   },
   championLabel: { fontSize: 20, fontWeight: '900', letterSpacing: 0.3 },
-  sessionInfo:   { ...T.label, color: C.textDim },
+  sessionInfo:   { ...T.label, color: C.textSub },
 
   winnerCardWrap: { alignItems: 'center', marginBottom: 20 },
 
@@ -144,7 +144,7 @@ const s = StyleSheet.create({
   },
   recordItem:    { alignItems: 'center', gap: 3 },
   recordNum:     { fontSize: 22, fontWeight: '900' },
-  recordSub:     { ...T.micro, color: C.textDim },
+  recordSub:     { ...T.micro, color: C.textSub },
   recordDivider: { width: 1, height: 32, backgroundColor: C.border },
 
   primaryBtn: {

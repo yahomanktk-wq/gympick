@@ -135,7 +135,7 @@ export default function OunwanRoutineSection({ routine, fallbackMuscles, onPress
 const st = StyleSheet.create({
   statsRow: { flexDirection: 'row', backgroundColor: C.surface, borderRadius: R.card, paddingVertical: 16, marginBottom: 16 },
   stat:     { flex: 1, alignItems: 'center' },
-  statVal:  { fontSize: 20, fontWeight: '900', color: C.accent },
+  statVal:  { fontSize: 20, fontWeight: '900', color: C.accent, fontVariant: ['tabular-nums'] },
   statLab:  { fontSize: 10, color: C.textSub, fontWeight: '600', marginTop: 3 },
   statDiv:  { width: 1, backgroundColor: C.border },
 

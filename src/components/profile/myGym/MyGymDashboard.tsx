@@ -86,7 +86,7 @@ export default function MyGymDashboard({ userId, horizontalPadding }: Props) {
 }
 
 const s = StyleSheet.create({
-  sectionLabel:   { fontSize: 11, fontWeight: '700', color: C.textDim, letterSpacing: 1.2, marginBottom: 8, marginTop: 4 },
+  sectionLabel:   { fontSize: 11, fontWeight: '700', color: C.textSub, letterSpacing: 1.2, marginBottom: 8, marginTop: 4 },
   chip:           { paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.pill, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, maxWidth: 200 },
   chipActive:     { backgroundColor: C.accent, borderColor: C.accent },
   chipText:       { color: C.textSub, fontSize: 13, fontWeight: '700' },

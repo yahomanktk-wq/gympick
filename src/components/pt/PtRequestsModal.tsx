@@ -128,7 +128,7 @@ const s = StyleSheet.create({
   status:      { color: C.textSub, fontSize: 12, fontWeight: '800' },
   other:       { color: C.text, fontSize: 15, fontWeight: '800' },
   content:     { color: C.text, fontSize: 13, lineHeight: 19 },
-  time:        { color: C.textDim, fontSize: 11 },
+  time:        { color: C.textSub, fontSize: 11 },
   footRow:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   closeBtn:    { paddingHorizontal: 12, paddingVertical: 6, borderRadius: R.pill, backgroundColor: C.accent },
   closeText:   { color: C.bg, fontSize: 12, fontWeight: '800' },

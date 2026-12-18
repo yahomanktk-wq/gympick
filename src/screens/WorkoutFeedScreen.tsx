@@ -381,7 +381,7 @@ export default function WorkoutFeedScreen() {
         style={{ marginBottom: 8, flexGrow: 0, height: 44 }}
       >
         {MUSCLE_FILTERS.map(filter => (
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 4, bottom: 4 }}
             key={filter}
             style={[
               s.filterChip,
@@ -578,7 +578,7 @@ const s = StyleSheet.create({
     flex: 1, alignItems: 'center', justifyContent: 'center',
     gap: 12, paddingBottom: 60,
   },
-  emptyText: { fontSize: 14, color: C.textDim, fontWeight: '500' },
+  emptyText: { fontSize: 14, color: C.textSub, fontWeight: '500' },
   filterChip: {
     paddingHorizontal: 16,
     paddingVertical:   0,

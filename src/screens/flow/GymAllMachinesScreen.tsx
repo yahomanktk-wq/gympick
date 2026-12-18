@@ -151,7 +151,7 @@ const s = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center', ...T.section, color: C.text },
 
   filterLabel: {
-    fontSize: 9, fontWeight: '700', color: C.textDim,
+    fontSize: 9, fontWeight: '700', color: C.textSub,
     letterSpacing: 1.2, textTransform: 'uppercase',
     paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8,
   },
@@ -168,5 +168,5 @@ const s = StyleSheet.create({
   machineGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
 
   emptyState: { paddingVertical: 48, alignItems: 'center' },
-  emptyText:  { fontSize: 13, color: C.textDim },
+  emptyText:  { fontSize: 13, color: C.textSub },
 });

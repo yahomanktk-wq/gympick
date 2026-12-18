@@ -452,7 +452,7 @@ const fs = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginRight: 12,
   },
-  brandLogoFallback: { fontSize: 12, fontWeight: '800', color: C.textDim },
+  brandLogoFallback: { fontSize: 12, fontWeight: '800', color: C.textSub },
   brandRowText: { flex: 1, fontSize: 14, color: C.text },
 
   // 2026-11-16: 브랜드 아래 펼쳐지는 라인 목록 — 들여쓰기 + 작은 글자로 가볍게
@@ -461,7 +461,7 @@ const fs = StyleSheet.create({
   lineText: { flex: 1, fontSize: 13, color: C.textSub },
 
   emptyWrap: { padding: 40, alignItems: 'center' },
-  emptyText: { fontSize: 13, color: C.textDim },
+  emptyText: { fontSize: 13, color: C.textSub },
 
   actionRow: {
     flexDirection: 'row', gap: 10,

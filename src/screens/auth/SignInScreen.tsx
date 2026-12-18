@@ -263,14 +263,14 @@ const s = StyleSheet.create({
   },
   secondaryText: { fontSize: 15, fontWeight: '700', color: C.text },
 
-  footer: { fontSize: 12, color: C.textDim, textAlign: 'center', lineHeight: 18 },
+  footer: { fontSize: 12, color: C.textSub, textAlign: 'center', lineHeight: 18 },
 
   dividerRow: {
     flexDirection: 'row', alignItems: 'center',
     alignSelf: 'stretch', marginVertical: 20, gap: 12,
   },
   dividerLine: { flex: 1, height: 1, backgroundColor: C.border },
-  dividerText: { fontSize: 12, color: C.textDim, fontWeight: '600' },
+  dividerText: { fontSize: 12, color: C.textSub, fontWeight: '600' },
 
   socialBtn: {
     alignSelf: 'stretch',

@@ -162,7 +162,7 @@ export default function HomeGymPickerModal({ visible, currentGymId, isManual, on
                 <GymRow gym={item} selected={item.id === currentGymId} onPress={onSelect} />
               )}
               ListEmptyComponent={
-                <Text style={{ fontSize: 13, color: C.textDim, textAlign: 'center', paddingVertical: 24 }}>
+                <Text style={{ fontSize: 13, color: C.textSub, textAlign: 'center', paddingVertical: 24 }}>
                   검색 결과가 없어요
                 </Text>
               }

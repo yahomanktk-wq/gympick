@@ -19,7 +19,7 @@ const RANK_EMOJI: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 const CHANGE_META: Record<MachineRankingEntry['usageChange'], { symbol: string; color: string }> = {
   up:   { symbol: '▲', color: C.accent    },
   down: { symbol: '▼', color: '#FF5252'   },
-  same: { symbol: '—', color: C.textDim   },
+  same: { symbol: '—', color: C.textSub   },
 };
 
 // ── Sub-components (module-level) ─────────────────────────────────────────────
@@ -140,7 +140,7 @@ const s = StyleSheet.create({
   },
   usageCount: {
     fontSize:   10,
-    color:      C.textDim,
+    color: C.textSub,
     fontWeight: '500',
   },
   usageCountDark: {

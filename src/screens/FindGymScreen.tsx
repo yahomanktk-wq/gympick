@@ -261,6 +261,9 @@ export default function FindGymScreen() {
       setActiveTab(preFavoriteTab);
     } else {
       setPreFavoriteTab(activeTab);
+      // 2026-12-15 버그 수정: 헬스장 상세에서 즐겨찾기한 내용이 이 목록에 안 보이던 문제 —
+      // 목록을 로그인 때만 읽었기 때문. 즐겨찾기 탭을 열 때마다 최신 값으로 다시 읽는다.
+      setGymFavoriteIds([...getGymFavorites()]);
       setActiveTab('favorite');
     }
   }
@@ -367,6 +370,8 @@ export default function FindGymScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      // 2026-12-15: 다른 화면(홈 등)에서 연 헬스장 상세에서 바꾼 즐겨찾기도 이 화면에 돌아오면 반영
+      setGymFavoriteIds([...getGymFavorites()]);
       const now = Date.now();
       if (now - lastShuffleAtRef.current > SHUFFLE_INTERVAL_MS) {
         lastShuffleAtRef.current = now;
@@ -691,7 +696,7 @@ export default function FindGymScreen() {
             />
           )}
 
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             style={[s.favToggleBtn, activeTab === 'favorite' && s.favToggleBtnActive]}
             onPress={toggleFavoriteTab}
             activeOpacity={0.75}
@@ -968,7 +973,10 @@ export default function FindGymScreen() {
       <GymDetailModal
         visible={gymDetailVisible}
         gymId={gymDetailId}
-        onClose={() => setGymDetailVisible(false)}
+        onClose={() => {
+          setGymDetailVisible(false);
+          setGymFavoriteIds([...getGymFavorites()]);   // 2026-12-15 (새 배열로 넘겨야 화면이 다시 그려짐): 상세에서 바꾼 즐겨찾기 바로 반영
+        }}
       />
 
       <MachineFilterSheet
@@ -1228,11 +1236,11 @@ const s = StyleSheet.create({
   countPillText: { fontSize: 12, fontWeight: '700', color: C.textSub },
 
   loadingRow:   { paddingVertical: 48, alignItems: 'center' },
-  loadingText:  { fontSize: 13, color: C.textDim },
+  loadingText:  { fontSize: 13, color: C.textSub },
   loadMoreRow:  { paddingVertical: 16, alignItems: 'center' },
 
   emptyRow:     { paddingVertical: 18, alignItems: 'center', marginBottom: 16 },
-  emptyRowText: { fontSize: 13, color: C.textDim },
+  emptyRowText: { fontSize: 13, color: C.textSub },
 
   // 2026-09-09부터 미사용 (4탭 라인 삭제 — 머신/헬스장은 mainToggle, 즐겨찾기는 favToggleBtn으로 대체)
   tabRow: {
@@ -1319,7 +1327,7 @@ const s = StyleSheet.create({
   },
   rankingEmptyText: {
     fontSize:   12,
-    color:      C.textDim,
+    color: C.textSub,
     textAlign:  'center',
     lineHeight: 18,
   },

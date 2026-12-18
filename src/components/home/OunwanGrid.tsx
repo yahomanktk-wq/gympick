@@ -123,5 +123,5 @@ const st = StyleSheet.create({
     paddingVertical:  20,
     alignItems:       'center',
   },
-  emptyText: { fontSize: 13, color: C.textDim },
+  emptyText: { fontSize: 13, color: C.textSub },
 });

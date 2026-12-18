@@ -83,5 +83,5 @@ const st = StyleSheet.create({
   label:        { fontSize: 11, fontWeight: '700', color: C.textSub },
   labelCurrent: { color: C.accent },
   sub:          { fontSize: 9, fontWeight: '600', color: C.textSub, maxWidth: '100%' },
-  subRest:      { color: C.textDim },
+  subRest:      { color: C.textSub },
 });

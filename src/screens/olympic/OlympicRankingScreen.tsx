@@ -114,11 +114,11 @@ export default function OlympicRankingScreen({ gymId, onBack, onClose }: Props) 
 
       {/* Nav */}
       <View style={s.nav}>
-        <TouchableOpacity style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={20} color={C.text} />
         </TouchableOpacity>
         <Text style={s.navTitle}>머신 랭킹</Text>
-        <TouchableOpacity style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
           <Ionicons name="close" size={20} color={C.textSub} />
         </TouchableOpacity>
       </View>
@@ -145,7 +145,7 @@ export default function OlympicRankingScreen({ gymId, onBack, onClose }: Props) 
           const active = activeBodyPart === bp;
           const color  = bp !== 'ALL' ? MUSCLE_COLORS[bp] : C.accent;
           return (
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={{ top: 6, bottom: 6 }}
               key={bp}
               style={[s.filterChip, active && { backgroundColor: color + '18', borderColor: color + '50' }]}
               onPress={() => setActiveBodyPart(bp)}
@@ -164,7 +164,7 @@ export default function OlympicRankingScreen({ gymId, onBack, onClose }: Props) 
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={s.catFilterRow}
         >
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 8, bottom: 8 }}
             style={[
               s.catChip,
               activeCat === 'ALL' && {
@@ -186,7 +186,7 @@ export default function OlympicRankingScreen({ gymId, onBack, onClose }: Props) 
             const active = activeCat === cat;
             const color = MUSCLE_COLORS[activeBodyPart] ?? C.accent;
             return (
-              <TouchableOpacity
+              <TouchableOpacity hitSlop={{ top: 8, bottom: 8 }}
                 key={cat}
                 style={[
                   s.catChip,
@@ -332,17 +332,17 @@ const s = StyleSheet.create({
   rankInfo:  { flex: 1, gap: 4 },
   rankName:  { ...T.body, color: C.text, fontWeight: '600' },
   rankMeta:  { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rankBrand: { ...T.micro, color: C.textDim },
+  rankBrand: { ...T.micro, color: C.textSub },
   rankBpTag: { borderRadius: R.pill, paddingHorizontal: 6, paddingVertical: 2 },
   rankBpText:{ ...T.micro, fontWeight: '700' },
 
   rankStats:   { alignItems: 'flex-end', gap: 3, minWidth: 72 },
   rankWinRate: { fontSize: 16, fontWeight: '900' },
-  rankRecord:  { ...T.micro, color: C.textDim },
+  rankRecord:  { ...T.micro, color: C.textSub },
   winBar:      { width: 64, height: 3, backgroundColor: C.surfaceHigh, borderRadius: 2, overflow: 'hidden' },
   winBarFill:  { height: 3, borderRadius: 2 },
 
   emptyBox: { alignItems: 'center', paddingTop: 60, gap: 12 },
   emptyText:{ ...T.section, color: C.textSub },
-  emptyHint:{ ...T.label, color: C.textDim },
+  emptyHint:{ ...T.label, color: C.textSub },
 });

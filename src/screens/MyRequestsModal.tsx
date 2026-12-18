@@ -94,7 +94,7 @@ function MyRequestCard({ item, expanded, onToggle }: { item: MergedItem; expande
           </Text>
         </View>
       </View>
-      <Text style={{ fontSize: 11, color: C.textDim }}>{item.data.createdAt.slice(0, 10)}</Text>
+      <Text style={{ fontSize: 11, color: C.textSub }}>{item.data.createdAt.slice(0, 10)}</Text>
 
       {expanded && (
         <View style={{ marginTop: 4, gap: 10 }}>
@@ -129,22 +129,22 @@ function MyRequestCard({ item, expanded, onToggle }: { item: MergedItem; expande
                 docUrl ? (
                   <Image source={{ uri: docUrl }} style={{ width: '100%', height: 160, borderRadius: R.inner, backgroundColor: C.bg, marginTop: 4 }} resizeMode="cover" />
                 ) : (
-                  <Text style={{ fontSize: 11, color: C.textDim }}>첨부 서류 불러오는 중...</Text>
+                  <Text style={{ fontSize: 11, color: C.textSub }}>첨부 서류 불러오는 중...</Text>
                 )
               ) : null}
             </View>
           )}
 
-          <Text style={{ fontSize: 11, fontWeight: '700', color: C.textDim }}>상태: {statusLabel(item)}</Text>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: C.textSub }}>상태: {statusLabel(item)}</Text>
 
           <View style={{ backgroundColor: C.surfaceHigh, borderRadius: R.inner, padding: 12, gap: 4 }}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: C.textDim }}>관리자 답변</Text>
+            <Text style={{ fontSize: 11, fontWeight: '700', color: C.textSub }}>관리자 답변</Text>
             {item.data.adminComment ? (
               <Text style={{ fontSize: 13, color: C.text, lineHeight: 18 }}>{item.data.adminComment}</Text>
             ) : pending ? (
-              <Text style={{ fontSize: 13, color: C.textDim }}>아직 답변이 없어요</Text>
+              <Text style={{ fontSize: 13, color: C.textSub }}>아직 답변이 없어요</Text>
             ) : (
-              <Text style={{ fontSize: 13, color: C.textDim }}>코멘트 없이 처리되었어요</Text>
+              <Text style={{ fontSize: 13, color: C.textSub }}>코멘트 없이 처리되었어요</Text>
             )}
           </View>
         </View>

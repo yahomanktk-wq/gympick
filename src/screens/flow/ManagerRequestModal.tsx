@@ -344,7 +344,7 @@ export default function ManagerRequestModal({ visible, userId, onClose }: Props)
                       <ActivityIndicator color="#fff" />
                     </View>
                   ) : (
-                    <TouchableOpacity style={s.docRemoveBtn} onPress={removeDocument} activeOpacity={0.8}>
+                    <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.docRemoveBtn} onPress={removeDocument} activeOpacity={0.8}>
                       <Ionicons name="close" size={16} color="#fff" />
                     </TouchableOpacity>
                   )}
@@ -477,7 +477,7 @@ const s = StyleSheet.create({
     padding: 14,
     marginTop: 4,
   },
-  noteText: { flex: 1, fontSize: 12, color: C.textDim, lineHeight: 18 },
+  noteText: { flex: 1, fontSize: 12, color: C.textSub, lineHeight: 18 },
 
   docAttachBtn: {
     flexDirection: 'row',
@@ -545,7 +545,7 @@ const s = StyleSheet.create({
   completeIcon:  { marginBottom: 20 },
   completeTitle: { ...T.title, color: C.text, textAlign: 'center', marginBottom: 12 },
   completeBody:  { fontSize: 15, color: C.textSub, textAlign: 'center', lineHeight: 22, marginBottom: 6 },
-  completeSub:   { fontSize: 13, color: C.textDim, textAlign: 'center', marginBottom: 40 },
+  completeSub:   { fontSize: 13, color: C.textSub, textAlign: 'center', marginBottom: 40 },
   completeBtn: {
     backgroundColor: C.accent,
     borderRadius: R.btn,

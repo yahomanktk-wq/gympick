@@ -229,20 +229,8 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.textSub} colors={[C.accent]} progressBackgroundColor={C.surface} />}
       >
 
-        {/* ── Header (2026-11-23: 인사말 한 줄, 닉네임·프로필 사진 삭제) ── */}
-        {/* 2026-11-24: 비로그인은 '[로고]에 오신 걸 환영해요.' + 안내 한 줄 */}
-        <View style={st.header}>
-          {user ? (
-            <Text style={st.greet} numberOfLines={1}>{greeting()}</Text>
-          ) : (
-            <>
-              <View style={st.welcomeRow}>
-                <GymPickLogo color={C.text} height={14} />
-                <Text style={st.greet} numberOfLines={1}>에 오신 걸 환영해요.</Text>
-              </View>
-            </>
-          )}
-        </View>
+        {/* 2026-12-15: 상단 인사말·로고 줄 삭제 (로그인: 인사말 / 비로그인: 로고 + 환영 문구) — 위 여백만 남김 */}
+        <View style={st.topGap} />
 
         {/* ── 연속 운동 기록 (2026-11-21: 루틴 반영 + 체크 줄) ── */}
         <StreakSection
@@ -386,6 +374,7 @@ const st = StyleSheet.create({
     paddingBottom:     12,
   },
   greet: { fontSize: 17, color: C.text, fontWeight: '800', letterSpacing: -0.3 },
+  topGap: { height: 12 },   // 2026-12-15: 인사말 줄 대신
   welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
 
 
@@ -403,7 +392,7 @@ const st = StyleSheet.create({
   weekThumbDayLabel: {
     fontSize:      10,
     fontWeight:    '700',
-    color:         C.textDim,
+    color: C.textSub,
     letterSpacing: 0.3,
   },
   weekThumbBox: {

@@ -18,7 +18,7 @@ export default function LocationPermissionPrompt({ onPress }: Props) {
       gap: 12, paddingBottom: 60,
     }}>
       <Ionicons name="location-outline" size={44} color={C.textDim} />
-      <Text style={{ fontSize: 14, color: C.textDim, fontWeight: '500' }}>
+      <Text style={{ fontSize: 14, color: C.textSub, fontWeight: '500' }}>
         위치 권한이 없어 주변 오운완을 볼 수 없어요
       </Text>
       <TouchableOpacity

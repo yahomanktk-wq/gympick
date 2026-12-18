@@ -722,7 +722,7 @@ function GymSelectStep({ onSelect, onClose, onRegisterRect, onboardingActive, on
         {loading ? (
           <View style={{ paddingVertical: 48, alignItems: 'center', gap: 10 }}>
             <ActivityIndicator size="small" color={C.accent} />
-            <Text style={{ fontSize: 13, color: C.textDim }}>헬스장 목록 로딩 중...</Text>
+            <Text style={{ fontSize: 13, color: C.textSub }}>헬스장 목록 로딩 중...</Text>
           </View>
         ) : (
           <View
@@ -1061,7 +1061,6 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   const [query, setQuery] = useState('');
   const searching = query.trim().length > 0;
   const usage = useGymMachineUsage(gym.id);
-  const hasUsage = Object.keys(usage).length > 0;
   const loggedMachineIds = useMemo(() => new Set([...loggedIds].map(machineIdFromKey)), [loggedIds]);
   const fwPool: Machine[] = (dbFreeWeights.length > 0 ? dbFreeWeights : FREE_WEIGHTS).map(fw => (
     { id: fw.id, name: fw.name, brand: fw.brand, targetMuscle: fw.targetMuscle, category: 'Free Weight', exerciseKind: 'freeweight' as const } as Machine
@@ -1116,21 +1115,11 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
     if (showFreeWeightList) {
       return cardRows('f', fwListSorted);
     }
+    // 2026-12-18: '이 헬스장에서 써본 머신' / '그 외 머신' 섹션 나누기 삭제 → 한 목록으로
+    //  써본 머신은 최근 사용순으로 앞에, 안 써본 머신은 그 뒤에 많이 기록된 순 (섹션 제목 없음)
     const { tried, others } = splitTried(machines, triedMachineIds);
     const sortedOthers = otherLast(sortByUsage(others, usage));
-    if (tried.length === 0) {
-      return [
-        ...(hasUsage ? [headerRow('others', '많이 기록된 순')] : []),
-        ...cardRows('o', sortedOthers),
-      ];
-    }
-    return [
-      headerRow('tried', '이 헬스장에서 써본 머신', '최근 사용순'),
-      ...cardRows('t', tried),
-      ...(sortedOthers.length > 0
-        ? [headerRow('others', '그 외 머신', hasUsage ? '많이 기록된 순' : undefined), ...cardRows('o', sortedOthers)]
-        : []),
-    ];
+    return cardRows('m', [...tried, ...sortedOthers]);
   })();
   const firstCardRowKey = rows.find(r => r.kind === 'cards')?.key;
 
@@ -1171,19 +1160,9 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
 
         {/* Start Fresh 모드: 머신/프리웨이트 카테고리 헤더 (검색 중에는 숨김) */}
         {!searching && !hasPreloaded && (machines.length > 0 || freeWeights.length > 0) && (
-          <View style={[s.sectionTitleRow, { marginBottom: 0 }]}>
-            <Text style={[s.sectionTitle, { marginBottom: 0 }]}>
-              {viewCategory === 'freeweight' ? '프리 웨이트' : '머신'}
-            </Text>
-            <ViewModeToggleButton
-              viewMode={viewMode}
-              hasPreloaded={hasPreloaded}
-              viewCategory={viewCategory}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setViewMode(prev => prev === 'routine' ? 'all' : 'routine');
-              }}
-            />
+          // 2026-12-18: 왼쪽 '머신'/'프리 웨이트' 제목 삭제 (오른쪽 토글과 같은 말이 겹쳐 한 줄이 복잡했음)
+          //  → 왼쪽: 머신/프리웨이트 토글, 오른쪽: 다른 머신도 보기
+          <View style={[s.sectionTitleRow, { marginBottom: 12 }]}>
             <View style={s.categoryToggleRow}>
               <TouchableOpacity
                 style={[s.categoryToggleChip, viewCategory === 'machine' && s.categoryToggleChipActive]}
@@ -1207,6 +1186,15 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
                 </Text>
               </TouchableOpacity>
             </View>
+            <ViewModeToggleButton
+              viewMode={viewMode}
+              hasPreloaded={hasPreloaded}
+              viewCategory={viewCategory}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setViewMode(prev => prev === 'routine' ? 'all' : 'routine');
+              }}
+            />
           </View>
         )}
 
@@ -1449,7 +1437,7 @@ function PresetScrollRow({ presets, value, onSelect }: {
     >
       <View style={s.presetRow}>
         {presets.map(p => (
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 7, bottom: 7 }}
             key={p}
             style={[s.presetChip, value === p && s.presetChipActive]}
             onPress={() => onSelect(p)}
@@ -5540,6 +5528,10 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     if (step === 'log-sets') {
       setCurrentExerciseId(null);
       setStep('exercise-select');
+    } else if (step === 'exercise-select') {
+      // 2026-12-18: 머신 선택에서 뒤로 → '루틴을 선택할까요?'(routine-reference)
+      // (ORDER상 바로 앞이 'today-list'라 새 루틴으로 들어왔어도 '오늘의 루틴'이 열렸음)
+      setStep('routine-reference');
     } else {
       const i = ORDER.indexOf(step);
       if (i <= 0) requestClose();
@@ -5899,6 +5891,11 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             onSelectMachineIds={(ids, extraInfo) => {
               trackFunnelStage('flow_routine', { preloaded: ids.length > 0 });
               if (ids.length === 0) {
+                // 2026-12-18: 루틴을 골랐다가 뒤로 와서 '새 루틴'을 고르면 이전 루틴 머신이 남지 않게 비운다
+                setPreloadedIdsOrdered([]);
+                setRoutineMachineIds([]);
+                setRoutineReadOnly(false);
+                setRoutineExtraInfo(undefined);
                 setStep('exercise-select');
               } else {
                 setPreloadedIdsOrdered(ids);
@@ -6223,7 +6220,7 @@ const s = StyleSheet.create({
   },
   muscleCardCircle: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
   muscleCardName:   { fontSize: 16, fontWeight: '800', color: C.text, textAlign: 'center' },
-  muscleCardSub:    { fontSize: 11, color: C.textDim, textAlign: 'center', fontWeight: '500' },
+  muscleCardSub:    { fontSize: 11, color: C.textSub, textAlign: 'center', fontWeight: '500' },
   muscleCardCheck:  {
     position: 'absolute', top: 10, right: 10,
     width: 24, height: 24, borderRadius: 12,
@@ -6235,9 +6232,9 @@ const s = StyleSheet.create({
   gymCardName:     { fontSize: 15, fontWeight: '700', color: C.text, marginBottom: 4 },
   gymMeta:         { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 3 },
   gymMetaLoc:      { fontSize: 12, color: C.textSub },
-  dot:             { fontSize: 12, color: C.textDim },
+  dot:             { fontSize: 12, color: C.textSub },
   gymMetaDist:     { fontSize: 11, fontWeight: '700', color: C.accent },
-  gymMachineCount: { fontSize: 11, color: C.textDim },
+  gymMachineCount: { fontSize: 11, color: C.textSub },
 
   emptyState: { alignItems: 'center', paddingVertical: 48, gap: 10 },
   emptyText:  { fontSize: 14, color: C.textSub, textAlign: 'center', lineHeight: 20 },
@@ -6278,7 +6275,7 @@ const s = StyleSheet.create({
   yourPRLabel:      { fontSize: 9, fontWeight: '900', color: C.accent, letterSpacing: 1 },
   yourPRVal:        { fontSize: 13, fontWeight: '800', color: C.accent },
   prefillRow:       { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2, marginBottom: 14 },
-  prefillText:      { fontSize: 12, color: C.textDim, fontWeight: '600' },
+  prefillText:      { fontSize: 12, color: C.textSub, fontWeight: '600' },
 
   setBlock:       { backgroundColor: C.surfaceHigh, borderRadius: R.inner, padding: 16, marginBottom: 10 },
   setBlockHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
@@ -6337,7 +6334,7 @@ const s = StyleSheet.create({
   photoCta:         { alignItems: 'center', gap: 10 },
   photoCtaIcon:     { width: 64, height: 64, borderRadius: 32, backgroundColor: C.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   photoCtaTitle:    { fontSize: 15, fontWeight: '700', color: C.textSub },
-  photoCtaSub:      { fontSize: 12, color: C.textDim },
+  photoCtaSub:      { fontSize: 12, color: C.textSub },
   retakeRow:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 16 },
   // 미리보기 아래 테두리에 걸치는 '사진 추가' 버튼 자리 (버튼 높이 약 40 → 프레임 안쪽 16 / 바깥 24)
   addPhotoFloat:    { position: 'absolute', left: 0, right: 0, bottom: -14, alignItems: 'center' },
@@ -6367,7 +6364,7 @@ const s = StyleSheet.create({
 
   // Text colour selector
   colorPickerWrap:   { marginBottom: 20 },
-  colorPickerLabel:  { fontSize: 9, fontWeight: '700', color: C.textDim, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 10 },
+  colorPickerLabel:  { fontSize: 9, fontWeight: '700', color: C.textSub, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 10 },
   colorPickerRow:    { flexDirection: 'row' },
   // 2026-09-05: 세로 스크롤 색상 피커용 — 기존 원형 칩을 직사각형으로 변경
   colorChip:         { width: 48, height: 26, borderRadius: 5, borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)' },
@@ -6380,7 +6377,7 @@ const s = StyleSheet.create({
   doneSub:     { fontSize: 14, color: C.textSub },
   doneStats:   { flexDirection: 'row', backgroundColor: C.surface, borderRadius: R.card, marginBottom: 24, paddingVertical: 16 },
   doneStat:    { flex: 1, alignItems: 'center' },
-  doneStatVal: { fontSize: 22, fontWeight: '900', color: C.accent },
+  doneStatVal: { fontSize: 22, fontWeight: '900', color: C.accent, fontVariant: ['tabular-nums'] },
   doneStatLab: { fontSize: 11, color: C.textSub, fontWeight: '600', marginTop: 4 },
   doneStatDiv: { width: 1, backgroundColor: C.border },
 
@@ -6407,13 +6404,13 @@ const s = StyleSheet.create({
   sumStatVal:   { fontSize: 24, fontWeight: '900', color: C.text, fontVariant: ['tabular-nums'] },
   sumStatLab:   { fontSize: 11, color: C.textSub, fontWeight: '600', marginTop: 4 },
   sumStatDiv:   { width: 1, backgroundColor: C.border },
-  sumCompareLabel:    { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: C.textDim, textTransform: 'uppercase', marginBottom: 10 },
+  sumCompareLabel:    { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: C.textSub, textTransform: 'uppercase', marginBottom: 10 },
   sumCompareRowLabel: { fontSize: 13, fontWeight: '600', color: C.textSub, width: 100 },
   sumCompareRowVal:   { fontSize: 15, fontWeight: '800', letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
-  sumCompareEmpty:    { fontSize: 12.5, color: C.textDim },
+  sumCompareEmpty:    { fontSize: 12.5, color: C.textSub },
 
   sumVolBlock:    { marginBottom: 20 },
-  sumVolLabel:    { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: C.textDim, marginBottom: 8, textTransform: 'uppercase' },
+  sumVolLabel:    { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: C.textSub, marginBottom: 8, textTransform: 'uppercase' },
   sumVolVal:      { fontSize: 48, fontWeight: '900', color: C.text, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   sumVolUnit:     { fontSize: 16, fontWeight: '700', color: C.textSub, marginBottom: 6 },
   sumVolDelta:    { fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
@@ -6425,40 +6422,40 @@ const s = StyleSheet.create({
   sumPrSub:    { fontSize: 11, color: C.bg + 'aa', fontWeight: '600', marginTop: 2 },
 
   sumSectionSub: { fontSize: 11.5, color: C.textSub, marginTop: 4 },
-  sumFootnote:   { fontSize: 11, lineHeight: 16, color: C.textDim, marginTop: 18 },
+  sumFootnote:   { fontSize: 11, lineHeight: 16, color: C.textSub, marginTop: 18 },
 
   compCard:          { backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
   compCardHead:      { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   compThumb:         { width: 64, height: 64, borderRadius: R.inner, overflow: 'hidden', backgroundColor: C.surfaceHigh },
   compThumbFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   compName:          { fontSize: 13, fontWeight: '700', color: C.text },
-  compBrand:         { fontSize: 11, color: C.textDim, marginTop: 1, marginBottom: 5 },
+  compBrand:         { fontSize: 11, color: C.textSub, marginTop: 1, marginBottom: 5 },
   compHeadline:      { fontSize: 19, fontWeight: '800', letterSpacing: -0.3, marginTop: 1 },
 
   compBody:  { borderTopWidth: 1, borderTopColor: C.border, padding: 14, backgroundColor: C.surfaceHigh },
-  barLabel:  { fontSize: 10.5, color: C.textDim, width: 44 },
+  barLabel:  { fontSize: 10.5, color: C.textSub, width: 44 },
   barTrack:  { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.surfaceHigh, overflow: 'hidden' },
   barFill:   { height: '100%', borderRadius: 4 },
   barValue:  { fontSize: 11.5, width: 58, textAlign: 'right', fontVariant: ['tabular-nums'] },
 
   rowsHeader:    { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8, marginTop: 12 },
-  rowsHeaderTxt: { fontSize: 10.5, color: C.textDim },
+  rowsHeaderTxt: { fontSize: 10.5, color: C.textSub },
   compRow:       { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, borderTopWidth: 1, borderTopColor: C.border },
-  compRowIdx:    { fontSize: 12, color: C.textDim, fontVariant: ['tabular-nums'] },
+  compRowIdx:    { fontSize: 12, color: C.textSub, fontVariant: ['tabular-nums'] },
   compRowPrev:   { fontSize: 12, color: C.textSub, fontVariant: ['tabular-nums'] },
   compRowNow:    { fontSize: 13, fontWeight: '600', color: C.text, fontVariant: ['tabular-nums'] },
   compRowDelta:  { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   colIdx:        { width: 28 },
   colFlex:       { flex: 1 },
   colDelta:      { width: 54, textAlign: 'right' },
-  compNote:      { fontSize: 11.5, lineHeight: 16, color: C.textDim, marginTop: 12 },
+  compNote:      { fontSize: 11.5, lineHeight: 16, color: C.textSub, marginTop: 12 },
 
   // --- Exercise note
   noteCard: {
     backgroundColor: C.surface, borderRadius: R.inner,
     padding: 14, marginTop: 12,
   },
-  noteLabel: { fontSize: 10, fontWeight: '700', color: C.textDim, letterSpacing: 1, marginBottom: 8 },
+  noteLabel: { fontSize: 10, fontWeight: '700', color: C.textSub, letterSpacing: 1, marginBottom: 8 },
   noteInput: {
     color: C.text, fontSize: 13, fontWeight: '500',
     minHeight: 64, textAlignVertical: 'top',
@@ -6500,7 +6497,7 @@ const s = StyleSheet.create({
 
   // --- Save as Template (WorkoutDoneStep)
   tplCard:      { backgroundColor: C.surface, borderRadius: R.card, padding: 16, marginBottom: 16 },
-  tplCardTitle: { fontSize: 10, fontWeight: '700', color: C.textDim, letterSpacing: 1, marginBottom: 10 },
+  tplCardTitle: { fontSize: 10, fontWeight: '700', color: C.textSub, letterSpacing: 1, marginBottom: 10 },
   tplInputRow:  { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tplInput:     { flex: 1, backgroundColor: C.surfaceHigh, borderRadius: R.inner, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: C.text, fontWeight: '500' },
   tplSaveBtn:   { backgroundColor: C.accent, borderRadius: R.inner, paddingHorizontal: 14, paddingVertical: 10 },
@@ -6513,7 +6510,7 @@ const s = StyleSheet.create({
   prCelebTitle:{ fontSize: 14, fontWeight: '900', color: C.accent, marginBottom: 10 },
   prCelebRow:  { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   prCelebName: { flex: 1, fontSize: 13, fontWeight: '700', color: C.text },
-  prCelebVal:  { fontSize: 15, fontWeight: '900', color: C.accent },
+  prCelebVal:  { fontSize: 15, fontWeight: '900', color: C.accent, fontVariant: ['tabular-nums'] },
 
   // --- PR celebration overlay (fullscreen)
   offscreenComposite: { position: 'absolute', left: -9999, top: -9999, opacity: 0 },
@@ -6543,7 +6540,7 @@ const s = StyleSheet.create({
   overlayOptionsTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: C.textDim,
+    color: C.textSub,
     marginBottom: 8,
     letterSpacing: 0.5,
   },
@@ -6618,8 +6615,8 @@ const s = StyleSheet.create({
   prOverlayEmoji:{ fontSize: 40, marginBottom: 12 },
   prOverlayTitle:{ fontSize: 18, fontWeight: '900', color: C.text, marginBottom: 8 },
   prOverlayExName:{ fontSize: 14, fontWeight: '700', color: C.textSub, marginBottom: 12 },
-  prOverlayWeight:{ fontSize: 40, fontWeight: '900', color: C.accent, letterSpacing: -1 },
-  prOverlayReps: { fontSize: 14, color: C.textSub, fontWeight: '600', marginBottom: 24 },
+  prOverlayWeight:{ fontSize: 40, fontWeight: '900', color: C.accent, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  prOverlayReps: { fontSize: 14, color: C.textSub, fontWeight: '600', marginBottom: 24, fontVariant: ['tabular-nums'] },
   prOverlayBtn:  { backgroundColor: C.accent, borderRadius: R.btn, paddingHorizontal: 32, paddingVertical: 14 },
   prOverlayBtnTxt:{ fontSize: 15, fontWeight: '900', color: C.bg },
 
@@ -6707,14 +6704,14 @@ const s = StyleSheet.create({
   setProgressKgUnit: {
     fontSize: 10,
     fontWeight: '600',
-    color: C.textDim,
+    color: C.textSub,
   },
   setProgressSeparator: {
     paddingHorizontal: 10,
   },
   setProgressSeparatorText: {
     fontSize: 13,
-    color: C.textDim,
+    color: C.textSub,
     fontWeight: '500',
   },
   setProgressRepsBlock: {
@@ -6732,6 +6729,6 @@ const s = StyleSheet.create({
   setProgressRepsUnit: {
     fontSize: 10,
     fontWeight: '600',
-    color: C.textDim,
+    color: C.textSub,
   },
 });

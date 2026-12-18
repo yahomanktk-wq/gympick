@@ -44,7 +44,7 @@ function RankRow({ row, showDivider }: { row: RankingRow; showDivider: boolean }
       </Text>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={{ fontSize: 14, fontWeight: '700', color: C.text }}>{row.oneRepMax} kg</Text>
-        <Text style={{ fontSize: 11, color: C.textDim }}>{row.weight}×{row.reps}</Text>
+        <Text style={{ fontSize: 11, color: C.textSub }}>{row.weight}×{row.reps}</Text>
       </View>
     </View>
   );
@@ -78,7 +78,7 @@ function RankingList({ ranking }: { ranking: Extract<GymMachineRanking, { locked
           <RankRow row={{ ...me, isMe: true }} showDivider={false} />
         </>
       )}
-      <Text style={{ fontSize: 11, color: C.textDim, marginTop: 8 }}>
+      <Text style={{ fontSize: 11, color: C.textSub, marginTop: 8 }}>
         추정 1RM 기준 · 비정상적으로 높은 기록은 제외돼요
       </Text>
     </>

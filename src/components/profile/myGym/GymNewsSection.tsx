@@ -94,7 +94,7 @@ const s = StyleSheet.create({
   head:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   headTitle:  { color: C.text, fontSize: 15, fontWeight: '800' },
   link:       { color: C.accent, fontSize: 13, fontWeight: '700' },
-  label:      { color: C.textDim, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+  label:      { color: C.textSub, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
   empty:      { color: C.textSub, fontSize: 13, lineHeight: 19 },
   row:        { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   status:     { color: C.textSub, fontSize: 10, fontWeight: '800', paddingHorizontal: 7, paddingVertical: 3, borderRadius: R.pill, backgroundColor: C.surfaceHigh, overflow: 'hidden' },

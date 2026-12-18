@@ -73,7 +73,7 @@ export default function LocationPolicyScreen({ onClose }: Props) {
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
 
       <View style={s.header}>
-        <TouchableOpacity style={s.backBtn} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.backBtn} onPress={onClose} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={22} color={C.text} />
         </TouchableOpacity>
         <Text style={s.headerTitle}>위치정보 수집·이용 동의</Text>
@@ -197,7 +197,7 @@ const s = StyleSheet.create({
   infoLabel: {
     fontSize:      11,
     fontWeight:    '700',
-    color:         C.textDim,
+    color: C.textSub,
     letterSpacing: 0.8,
     marginBottom:  4,
   },
@@ -214,7 +214,7 @@ const s = StyleSheet.create({
 
   lastUpdated: {
     fontSize:     12,
-    color:        C.textDim,
+    color: C.textSub,
     textAlign:    'center',
     marginBottom: 16,
   },

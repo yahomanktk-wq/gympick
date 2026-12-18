@@ -145,5 +145,5 @@ const s = StyleSheet.create({
   wrap:      { marginBottom: 8 },
   title:     { fontSize: 12, fontWeight: '700', color: C.textSub, marginBottom: 6 },
   emptyBox:  { alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, borderRadius: 12 },
-  emptyText: { fontSize: 12, color: C.textDim },
+  emptyText: { fontSize: 12, color: C.textSub },
 });

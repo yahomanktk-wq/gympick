@@ -367,13 +367,13 @@ export const rs = StyleSheet.create({
     flex: 1, alignItems: 'center', justifyContent: 'center',
     paddingVertical: 80, gap: 12,
   },
-  loadingText: { fontSize: 13, color: C.textDim },
+  loadingText: { fontSize: 13, color: C.textSub },
 
   emptyBox: {
     alignItems: 'center', paddingVertical: 28, paddingHorizontal: 20,
   },
   emptyTitle: { fontSize: 14, fontWeight: '700', color: C.textSub, marginBottom: 6, textAlign: 'center' },
-  emptySub:   { fontSize: 12, color: C.textDim, textAlign: 'center', lineHeight: 18 },
+  emptySub:   { fontSize: 12, color: C.textSub, textAlign: 'center', lineHeight: 18 },
 
   sectionCard: {
     backgroundColor: C.surface,
@@ -389,7 +389,7 @@ export const rs = StyleSheet.create({
     marginBottom: 4,
   },
   sectionTitle: { fontSize: 15, fontWeight: '800', color: C.text },
-  sectionSub:   { fontSize: 11, color: C.textDim, marginTop: 2 },
+  sectionSub:   { fontSize: 11, color: C.textSub, marginTop: 2 },
 
   chipRow: { gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
   chip: {
@@ -425,5 +425,5 @@ export const rs = StyleSheet.create({
   rankSub:        { fontSize: 11, color: C.textSub },
   rankScoreBox:   { alignItems: 'flex-end' },
   rankScore:      { fontSize: 16, fontWeight: '900', color: C.accent },
-  rankScoreLabel: { fontSize: 10, color: C.textDim, marginTop: 1 },
+  rankScoreLabel: { fontSize: 10, color: C.textSub, marginTop: 1 },
 });

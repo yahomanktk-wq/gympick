@@ -31,7 +31,7 @@ const RANK_EMOJI: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 const CHANGE_META: Record<MachineRankingEntry['usageChange'], { symbol: string; color: string }> = {
   up:   { symbol: '▲', color: C.accent  },
   down: { symbol: '▼', color: '#FF5252' },
-  same: { symbol: '—', color: C.textDim },
+  same: { symbol: '—', color: C.textSub },
 };
 
 // ── Sub-components (module-level) ─────────────────────────────────────────────
@@ -39,7 +39,7 @@ const CHANGE_META: Record<MachineRankingEntry['usageChange'], { symbol: string; 
 function NavHeader({ onBack }: { onBack: () => void }) {
   return (
     <View style={s.navHeader}>
-      <TouchableOpacity style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
+      <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
         <Ionicons name="chevron-back" size={22} color={C.text} />
       </TouchableOpacity>
       <View style={s.navTitleWrap}>
@@ -340,7 +340,7 @@ const s = StyleSheet.create({
 
   updatedLabel: {
     fontSize:          10,
-    color:             C.textDim,
+    color: C.textSub,
     textAlign:         'center',
     paddingVertical:   10,
     paddingHorizontal: screenPad,
@@ -445,6 +445,6 @@ const s = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color:    C.textDim,
+    color: C.textSub,
   },
 });

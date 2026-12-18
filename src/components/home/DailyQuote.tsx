@@ -118,6 +118,6 @@ const st = StyleSheet.create({
     marginTop:  6,
     fontSize:   12,
     fontWeight: '500',
-    color:      C.textDim,
+    color: C.textSub,
   },
 });

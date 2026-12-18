@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   scannedBadge:    { padding: 12, borderRadius: 50, backgroundColor: C.accentBg },
   idleIcon:        { alignItems: 'center', gap: 8 },
   idleText:        { fontSize: 14, fontWeight: '600', color: C.textSub },
-  idleHint:        { fontSize: 12, color: C.textDim },
+  idleHint:        { fontSize: 12, color: C.textSub },
 
   statusPill: {
     position: 'absolute',
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     borderRadius: R.inner,
     padding: 12,
   },
-  resultCellLabel: { ...T.micro, color: C.textDim, marginBottom: 4 },
+  resultCellLabel: { ...T.micro, color: C.textSub, marginBottom: 4 },
   resultCellValue: { fontSize: 13, fontWeight: '700', color: C.text },
 
   logBtn: {
@@ -385,5 +385,5 @@ const styles = StyleSheet.create({
   },
   recentName: { fontSize: 14, fontWeight: '700', color: C.text },
   recentSub:  { fontSize: 12, color: C.textSub, marginTop: 2 },
-  recentTime: { fontSize: 11, color: C.textDim, fontWeight: '600' },
+  recentTime: { fontSize: 11, color: C.textSub, fontWeight: '600' },
 });

@@ -702,7 +702,7 @@ const s = StyleSheet.create({
   commentInitials: { fontSize: 11, fontWeight: '800', color: C.accent },
   commentMeta:     { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   commentUser:     { fontSize: 13, fontWeight: '700', color: C.text },
-  commentDate:     { fontSize: 10, color: C.textDim, marginLeft: 'auto' },
+  commentDate:     { fontSize: 10, color: C.textSub, marginLeft: 'auto' },
   commentText:     { fontSize: 13, color: C.textSub, lineHeight: 19 },
 
   // Gym list

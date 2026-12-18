@@ -110,7 +110,7 @@ const st = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5,
   },
   setNum: { fontSize: 11, fontWeight: '800', color: C.textSub },
-  setTxt: { fontSize: 13, fontWeight: '700', color: C.text },
+  setTxt: { fontSize: 13, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] },
 
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 8 },
   noteTxt: { flex: 1, fontSize: 13, color: C.textSub, lineHeight: 18 },

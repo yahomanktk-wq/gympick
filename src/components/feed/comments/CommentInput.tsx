@@ -50,7 +50,7 @@ export default function CommentInput({
           <Text style={s.count}>{text.length}/{maxLength}</Text>
         )}
       </View>
-      <TouchableOpacity
+      <TouchableOpacity hitSlop={{ top: 2, bottom: 2 }}
         style={[s.btn, !canSend && { opacity: 0.4 }]}
         disabled={!canSend}
         activeOpacity={0.8}

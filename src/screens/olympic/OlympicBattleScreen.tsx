@@ -146,13 +146,13 @@ export default function OlympicBattleScreen({ bodyPart, category, gymId, tournam
       <SafeAreaView style={s.safe}>
         <StatusBar barStyle="light-content" />
         <View style={s.nav}>
-          <TouchableOpacity style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
+          <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
             <Ionicons name="chevron-back" size={20} color={C.text} />
           </TouchableOpacity>
           <View style={s.navCenter}>
             <Text style={[s.roundLabel, { color: accentColor }]}>{bodyPart}</Text>
           </View>
-          <TouchableOpacity style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
+          <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
             <Ionicons name="close" size={20} color={C.textSub} />
           </TouchableOpacity>
         </View>
@@ -194,7 +194,7 @@ export default function OlympicBattleScreen({ bodyPart, category, gymId, tournam
 
       {/* Nav */}
       <View style={s.nav}>
-        <TouchableOpacity style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={20} color={C.text} />
         </TouchableOpacity>
         <View style={s.navCenter}>
@@ -203,7 +203,7 @@ export default function OlympicBattleScreen({ bodyPart, category, gymId, tournam
             {bodyPart}{category !== '전체' ? ` · ${category}` : ''} · {battleIndex + 1}/{totalBattles}경기
           </Text>
         </View>
-        <TouchableOpacity style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onClose} activeOpacity={0.7}>
           <Ionicons name="close" size={20} color={C.textSub} />
         </TouchableOpacity>
       </View>

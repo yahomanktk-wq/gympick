@@ -22,7 +22,7 @@ export const C = {
 
   // Text
   text:        '#ffffff',
-  textSub:     '#7a7a8c',
+  textSub:     '#8a8a9c',   // 2026-12-17: #7a7a8c → 카드(4.41)·입력칸(4.03) 위 대비 4.5:1 미달이라 살짝 밝힘 (카드 5.47, 입력칸 5.0)
   textDim:     '#3a3a4a',
 
   // Tag palette (for filter chips / pills)

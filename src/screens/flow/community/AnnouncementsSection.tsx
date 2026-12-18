@@ -165,7 +165,7 @@ const s = StyleSheet.create({
   },
   cardDate: {
     ...T.micro,
-    color: C.textDim,
+    color: C.textSub,
   },
   cardBody: {
     ...T.label,
@@ -183,6 +183,6 @@ const s = StyleSheet.create({
   },
   emptyText: {
     ...T.label,
-    color: C.textDim,
+    color: C.textSub,
   },
 });

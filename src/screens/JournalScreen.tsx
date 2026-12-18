@@ -749,7 +749,7 @@ function SessionDetailModal({
             <Text style={det.gymName} numberOfLines={1}>{firstSession.gymName}</Text>
             <Text style={det.dateLine}>{dateStr}</Text>
           </View>
-          <TouchableOpacity style={det.closeBtn} onPress={onClose} activeOpacity={0.7}>
+          <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={det.closeBtn} onPress={onClose} activeOpacity={0.7}>
             <Ionicons name="close" size={20} color={C.textSub} />
           </TouchableOpacity>
         </View>
@@ -1477,7 +1477,7 @@ const rg = StyleSheet.create({
   },
   weekMore: {
     fontSize: 14,
-    color: C.textDim,
+    color: C.textSub,
     marginLeft: 10,
   },
   dayRow: {
@@ -1507,11 +1507,11 @@ const rg = StyleSheet.create({
   emptyCellDate: {
     fontSize: 18,
     fontWeight: '700',
-    color: C.textDim,
+    color: C.textSub,
   },
   emptyCellDay: {
     fontSize: 10,
-    color: C.textDim,
+    color: C.textSub,
   },
   emptyCellTarget: {
     fontSize:   10,
@@ -1543,7 +1543,7 @@ const det = StyleSheet.create({
 
   statsRow: { flexDirection: 'row', backgroundColor: C.surface, borderRadius: R.card, paddingVertical: 16, marginBottom: 16 },
   stat:     { flex: 1, alignItems: 'center' },
-  statVal:  { fontSize: 20, fontWeight: '900', color: C.accent },
+  statVal:  { fontSize: 20, fontWeight: '900', color: C.accent, fontVariant: ['tabular-nums'] },
   statLab:  { fontSize: 10, color: C.textSub, fontWeight: '600', marginTop: 3 },
   statDiv:  { width: 1, backgroundColor: C.border },
 
@@ -1563,11 +1563,11 @@ const det = StyleSheet.create({
 
   setsBlock: { gap: 4, paddingLeft: 44 },
   setLine:   { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  setNum:    { fontSize: 10, fontWeight: '700', color: C.textDim, width: 40 },
+  setNum:    { fontSize: 10, fontWeight: '700', color: C.textSub, width: 40 },
   setVal:    { fontSize: 12, fontWeight: '700', color: C.text },
 
   noteBlock: { marginTop: 8, paddingLeft: 44 },
-  noteLabel: { fontSize: 9, fontWeight: '700', color: C.textDim, letterSpacing: 0.8, marginBottom: 3 },
+  noteLabel: { fontSize: 9, fontWeight: '700', color: C.textSub, letterSpacing: 0.8, marginBottom: 3 },
   noteText:  { fontSize: 12, color: C.textSub, lineHeight: 18 },
 
   noteSection:        { backgroundColor: C.surface, borderRadius: R.card, padding: 16, marginBottom: 16 },
@@ -1632,7 +1632,7 @@ const st = StyleSheet.create({
 
   statsRow: { flexDirection: 'row', paddingHorizontal: 16, gap: 0, marginBottom: 24 },
   statCard: { flex: 1, alignItems: 'center', paddingVertical: 4 },
-  statVal:  { fontSize: 22, fontWeight: '900', color: C.text },
+  statVal:  { fontSize: 22, fontWeight: '900', color: C.text, fontVariant: ['tabular-nums'] },
   statLab:  { fontSize: 10, color: C.textSub, marginTop: 3, fontWeight: '600' },
 
   emptyState:     { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80, paddingBottom: 40 },

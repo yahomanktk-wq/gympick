@@ -954,7 +954,7 @@ const s = StyleSheet.create({
   repDesc:   { fontSize: 13, color: C.textSub, lineHeight: 20, marginBottom: 20 },
 
   repFieldLabel: {
-    fontSize: 11, fontWeight: '700', color: C.textDim,
+    fontSize: 11, fontWeight: '700', color: C.textSub,
     letterSpacing: 0.8, textTransform: 'uppercase',
     marginBottom: 10, marginTop: 4,
   },
@@ -1085,18 +1085,18 @@ const s = StyleSheet.create({
   noticeBorder:   { borderTopWidth: 1, borderTopColor: C.border },
   noticeTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   noticeTitle:    { flex: 1, fontSize: 13, fontWeight: '800', color: C.text },
-  noticeDate:     { fontSize: 10, color: C.textDim, fontWeight: '600' },
+  noticeDate:     { fontSize: 10, color: C.textSub, fontWeight: '600' },
   noticeBody:     { fontSize: 13, color: C.textSub, lineHeight: 20 },
 
   // Pricing
   priceRow:   { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
   priceBorder:{ borderTopWidth: 1, borderTopColor: C.border },
   priceLabel: { fontSize: 14, fontWeight: '700', color: C.text },
-  priceNote:  { fontSize: 11, color: C.textDim, marginTop: 2 },
+  priceNote:  { fontSize: 11, color: C.textSub, marginTop: 2 },
   priceValue: { fontSize: 16, fontWeight: '900', color: C.accent },
 
   // Equipment (정보 tab)
-  equipCount:  { fontSize: 12, color: C.textDim, fontWeight: '600', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
+  equipCount:  { fontSize: 12, color: C.textSub, fontWeight: '600', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   equipRow:    { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   equipBorder: { borderTopWidth: 1, borderTopColor: C.border },
   equipDot:    { width: 7, height: 7, borderRadius: 4 },
@@ -1135,5 +1135,5 @@ const s = StyleSheet.create({
 
   machineGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 32 },
   emptyState:  { alignItems: 'center', paddingVertical: 48 },
-  emptyText:   { fontSize: 14, color: C.textDim, marginTop: 12 },
+  emptyText:   { fontSize: 14, color: C.textSub, marginTop: 12 },
 });

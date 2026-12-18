@@ -49,7 +49,7 @@ const RANK_EMOJIS = ['🥇', '🥈', '🥉'];
 function NavHeader({ onBack }: { onBack: () => void }) {
   return (
     <View style={s.navHeader}>
-      <TouchableOpacity style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
+      <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={onBack} activeOpacity={0.7}>
         <Ionicons name="chevron-back" size={22} color={C.text} />
       </TouchableOpacity>
       <Text style={s.navTitle}>운동 분석</Text>
@@ -466,7 +466,7 @@ const s = StyleSheet.create({
 
   emptyText: {
     ...T.label,
-    color:          C.textDim,
+    color: C.textSub,
     textAlign:      'center',
     paddingVertical: 24,
   },

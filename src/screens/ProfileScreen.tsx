@@ -471,18 +471,18 @@ function InquiryModal({ visible, onClose, userId }: { visible: boolean; onClose:
                         </Text>
                       </View>
                     </View>
-                    <Text style={{ fontSize: 11, color: C.textDim }}>{inq.createdAt.slice(0, 10)}</Text>
+                    <Text style={{ fontSize: 11, color: C.textSub }}>{inq.createdAt.slice(0, 10)}</Text>
 
                     {expanded && (
                       <View style={{ marginTop: 4, gap: 10 }}>
                         <View style={{ height: 1, backgroundColor: C.border }} />
                         <Text style={{ fontSize: 13, color: C.textSub, lineHeight: 18 }}>{inq.content}</Text>
                         <View style={{ backgroundColor: C.surfaceHigh, borderRadius: R.inner, padding: 12, gap: 4 }}>
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: C.textDim }}>관리자 답변</Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: C.textSub }}>관리자 답변</Text>
                           {answered ? (
                             <Text style={{ fontSize: 13, color: C.text, lineHeight: 18 }}>{inq.answer}</Text>
                           ) : (
-                            <Text style={{ fontSize: 13, color: C.textDim }}>아직 답변이 등록되지 않았어요</Text>
+                            <Text style={{ fontSize: 13, color: C.textSub }}>아직 답변이 등록되지 않았어요</Text>
                           )}
                         </View>
                       </View>
@@ -497,7 +497,7 @@ function InquiryModal({ visible, onClose, userId }: { visible: boolean; onClose:
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
               <View>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: C.textDim, marginBottom: 6 }}>제목</Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.textSub, marginBottom: 6 }}>제목</Text>
                 <TextInput
                   value={title}
                   onChangeText={setTitle}
@@ -507,7 +507,7 @@ function InquiryModal({ visible, onClose, userId }: { visible: boolean; onClose:
                 />
               </View>
               <View>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: C.textDim, marginBottom: 6 }}>내용</Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.textSub, marginBottom: 6 }}>내용</Text>
                 <TextInput
                   value={content}
                   onChangeText={setContent}
@@ -1026,7 +1026,7 @@ export default function ProfileScreen() {
         {/* ── Hero ── */}
         <View style={styles.hero}>
           {/* Notification bell — top right of hero */}
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             style={styles.bellBtn}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowNotifications(true); }}
             activeOpacity={0.7}
@@ -1296,7 +1296,7 @@ export default function ProfileScreen() {
           <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
 
             {/* 가이드 다시 보기 섹션 */}
-            <Text style={{ fontSize: 12, fontWeight: '700', color: C.textDim, letterSpacing: 1, marginBottom: 4 }}>가이드 다시 보기</Text>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: C.textSub, letterSpacing: 1, marginBottom: 4 }}>가이드 다시 보기</Text>
 
             {/* 앱 온보딩 */}
             <View style={{ backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, borderColor: C.border, padding: 16, gap: 12 }}>
@@ -1376,7 +1376,7 @@ export default function ProfileScreen() {
             )}
 
             {/* 피드백 섹션 */}
-            <Text style={{ fontSize: 12, fontWeight: '700', color: C.textDim, letterSpacing: 1, marginTop: 8, marginBottom: 4 }}>피드백</Text>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: C.textSub, letterSpacing: 1, marginTop: 8, marginBottom: 4 }}>피드백</Text>
             <View style={{ backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
               <TouchableOpacity
                 style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}
@@ -1392,7 +1392,7 @@ export default function ProfileScreen() {
             {/* 계정 섹션 */}
             {user && (
               <>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: C.textDim, letterSpacing: 1, marginTop: 20, marginBottom: 4 }}>계정</Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.textSub, letterSpacing: 1, marginTop: 20, marginBottom: 4 }}>계정</Text>
                 <View style={{ backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
                   <TouchableOpacity
                     style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}
@@ -1460,7 +1460,7 @@ export default function ProfileScreen() {
                       style={{ fontSize: 14, color: C.text, lineHeight: 22, minHeight: 160, textAlignVertical: 'top' }}
                       autoFocus
                     />
-                    <Text style={{ fontSize: 11, color: C.textDim, textAlign: 'right', marginTop: 8 }}>
+                    <Text style={{ fontSize: 11, color: C.textSub, textAlign: 'right', marginTop: 8 }}>
                       {feedbackText.length} / 500
                     </Text>
                   </View>
@@ -1593,7 +1593,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   managerRequestTitle: { fontSize: 14, fontWeight: '700', color: C.text, marginBottom: 2 },
-  managerRequestSub:   { fontSize: 12, color: C.textDim },
+  managerRequestSub:   { fontSize: 12, color: C.textSub },
 
   // --- Guest
   guestContainer: {
@@ -1641,7 +1641,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   guestCreateTxt: { fontSize: 15, fontWeight: '700', color: C.text },
-  guestFooter:    { fontSize: 12, color: C.textDim, textAlign: 'center' },
+  guestFooter:    { fontSize: 12, color: C.textSub, textAlign: 'center' },
   guestDividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1650,7 +1650,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   guestDividerLine: { flex: 1, height: 1, backgroundColor: C.border },
-  guestDividerText: { fontSize: 12, color: C.textDim, fontWeight: '600' },
+  guestDividerText: { fontSize: 12, color: C.textSub, fontWeight: '600' },
   guestSocialBtn: {
     alignSelf: 'stretch',
     backgroundColor: C.surface,
@@ -1724,7 +1724,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: C.textDim,
+    color: C.textSub,
     letterSpacing: 1.2,
     marginHorizontal: screenPad,
     marginBottom: 8,
@@ -1792,7 +1792,7 @@ const styles = StyleSheet.create({
   gymSummaryName:    { fontSize: 13, fontWeight: '600', color: C.text },
   gymSummaryLoc:     { fontSize: 11, color: C.textSub, marginTop: 1 },
   gymSummaryMeta:    { alignItems: 'flex-end' },
-  gymSummaryMetaText:{ fontSize: 11, color: C.textDim, fontWeight: '600' },
+  gymSummaryMetaText:{ fontSize: 11, color: C.textSub, fontWeight: '600' },
 
   // Status summary chips
   roleSummaryChips: {
@@ -1861,7 +1861,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   statCell:    { flex: 1, alignItems: 'center', paddingVertical: 18 },
-  statValue:   { fontSize: 22, fontWeight: '800', color: C.text, letterSpacing: -0.5 },
+  statValue:   { fontSize: 22, fontWeight: '800', color: C.text, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   statLabel:   { fontSize: 10, color: C.textSub, marginTop: 3, fontWeight: '600' },
   statDivider: { width: 1, backgroundColor: C.border, marginVertical: 12 },
 
@@ -1907,7 +1907,7 @@ const styles = StyleSheet.create({
   prRow:      { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
   prExercise: { fontSize: 14, fontWeight: '700', color: C.text },
   prValue:    { fontSize: 12, color: C.accent, fontWeight: '600', marginTop: 2 },
-  prDate:     { fontSize: 11, color: C.textDim, fontWeight: '600' },
+  prDate:     { fontSize: 11, color: C.textSub, fontWeight: '600' },
 
   splitSetupBanner: {
     flexDirection:   'row',
@@ -1954,8 +1954,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 5,
   },
-  devBadgeText:   { fontSize: 9, fontWeight: '800', color: C.textDim, letterSpacing: 0.8 },
-  devToggleText:  { flex: 1, fontSize: 13, fontWeight: '600', color: C.textDim },
+  devBadgeText:   { fontSize: 9, fontWeight: '800', color: C.textSub, letterSpacing: 0.8 },
+  devToggleText:  { flex: 1, fontSize: 13, fontWeight: '600', color: C.textSub },
   devBtnRow: {
     flexDirection: 'row',
     gap: 8,
@@ -1975,7 +1975,7 @@ const styles = StyleSheet.create({
   },
   devRoleBtnText: { fontSize: 12, fontWeight: '700' },
 
-  version: { textAlign: 'center', fontSize: 11, color: C.textDim, marginTop: 16, marginBottom: 4, fontWeight: '500' },
+  version: { textAlign: 'center', fontSize: 11, color: C.textSub, marginTop: 16, marginBottom: 4, fontWeight: '500' },
   devResetBtn: { alignSelf: 'center', marginTop: 8, marginBottom: 4, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8, backgroundColor: '#1a1a2e', borderWidth: 1, borderColor: '#333' },
   devResetTxt: { fontSize: 11, color: '#ff6b6b', fontWeight: '600' },
 

@@ -147,7 +147,7 @@ export default function OlympicHomeScreen({ onSelectBodyPart, onViewRankings, on
             <Text style={s.headerSub}>내가 좋아하는 머신은?</Text>
           </View>
         </View>
-        <TouchableOpacity style={s.closeBtn} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.closeBtn} onPress={onClose} activeOpacity={0.7}>
           <Ionicons name="close" size={20} color={C.textSub} />
         </TouchableOpacity>
       </View>
@@ -208,7 +208,7 @@ export default function OlympicHomeScreen({ onSelectBodyPart, onViewRankings, on
           <View style={s.sheetDivider} />
           {categoriesLoading ? (
             <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-              <Text style={{ color: C.textDim, fontSize: 13 }}>불러오는 중...</Text>
+              <Text style={{ color: C.textSub, fontSize: 13 }}>불러오는 중...</Text>
             </View>
           ) : (
             <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>

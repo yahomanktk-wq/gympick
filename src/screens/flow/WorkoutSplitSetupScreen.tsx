@@ -202,7 +202,7 @@ function SequentialSlotItem({
         </View>
         <Text style={s.seqSlotLabel} numberOfLines={1}>{label}</Text>
         <View style={s.seqActions}>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[s.seqBtn, slotIndex === 0 && s.seqBtnDisabled]}
             onPress={onMoveUp}
             disabled={slotIndex === 0}
@@ -210,7 +210,7 @@ function SequentialSlotItem({
           >
             <Ionicons name="chevron-up" size={14} color={slotIndex === 0 ? C.textDim : C.textSub} />
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[s.seqBtn, slotIndex === total - 1 && s.seqBtnDisabled]}
             onPress={onMoveDown}
             disabled={slotIndex === total - 1}
@@ -218,7 +218,7 @@ function SequentialSlotItem({
           >
             <Ionicons name="chevron-down" size={14} color={slotIndex === total - 1 ? C.textDim : C.textSub} />
           </TouchableOpacity>
-          <TouchableOpacity style={s.seqRemoveBtn} onPress={onRemove} activeOpacity={0.7}>
+          <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.seqRemoveBtn} onPress={onRemove} activeOpacity={0.7}>
             <Ionicons name="close" size={14} color={C.danger} />
           </TouchableOpacity>
         </View>
@@ -767,7 +767,7 @@ const csd = StyleSheet.create({
   },
   seqChipText:       { fontSize: 13, fontWeight: '600', color: C.textSub },
   seqChipTextActive: { color: C.accent, fontWeight: '800' },
-  arrow:             { fontSize: 12, color: C.textDim },
+  arrow:             { fontSize: 12, color: C.textSub },
   weekRow: {
     flexDirection:     'row',
     alignItems:        'center',
@@ -844,13 +844,13 @@ const s = StyleSheet.create({
     borderColor:       C.border,
   },
   summaryChipText: { fontSize: 12, fontWeight: '700', color: C.textSub },
-  summaryArrow:    { fontSize: 11, color: C.textDim },
+  summaryArrow:    { fontSize: 11, color: C.textSub },
 
   section:      { gap: 12 },
   sectionLabel: {
     fontSize:      11,
     fontWeight:    '700',
-    color:         C.textDim,
+    color: C.textSub,
     letterSpacing: 1.1,
     marginBottom:  4,
   },
@@ -936,7 +936,7 @@ const s = StyleSheet.create({
     padding:         20,
     alignItems:      'center',
   },
-  seqEmptyText: { fontSize: 13, color: C.textDim },
+  seqEmptyText: { fontSize: 13, color: C.textSub },
 
   seqList: {
     backgroundColor: C.surface,

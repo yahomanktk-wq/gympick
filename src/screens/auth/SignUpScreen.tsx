@@ -363,7 +363,7 @@ const s = StyleSheet.create({
   dateInputYear:  { width: 76 },
   dateInputMonth: { width: 48 },
   dateInputDay:   { width: 48 },
-  dateSep: { fontSize: 16, color: C.textDim, fontWeight: '700' },
+  dateSep: { fontSize: 16, color: C.textSub, fontWeight: '700' },
 
   errorBox: {
     flexDirection:    'row',
@@ -385,7 +385,7 @@ const s = StyleSheet.create({
   consentTitle: {
     fontSize:      12,
     fontWeight:    '700',
-    color:         C.textDim,
+    color: C.textSub,
     letterSpacing: 0.8,
     paddingTop:    14,
     paddingBottom: 8,

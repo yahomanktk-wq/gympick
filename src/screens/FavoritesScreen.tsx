@@ -178,7 +178,7 @@ export default function FavoritesScreen({ onClose }: { onClose: () => void }) {
       {/* Header */}
       <View style={st.header}>
         <Text style={st.heading}>즐겨찾기</Text>
-        <TouchableOpacity style={st.closeBtn} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={st.closeBtn} onPress={onClose} activeOpacity={0.7}>
           <Ionicons name="close" size={20} color={C.textSub} />
         </TouchableOpacity>
       </View>
@@ -326,13 +326,13 @@ const st = StyleSheet.create({
   closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
 
   sectionLabel: {
-    fontSize: 11, fontWeight: '700', color: C.textDim,
+    fontSize: 11, fontWeight: '700', color: C.textSub,
     letterSpacing: 1.2, marginHorizontal: 16, marginBottom: 8, marginTop: 4,
   },
 
   // Filter UI
   filterLabel: {
-    fontSize: 10, fontWeight: '700', color: C.textDim,
+    fontSize: 10, fontWeight: '700', color: C.textSub,
     letterSpacing: 1, marginHorizontal: 16, marginBottom: 6,
   },
   filterRow: { paddingHorizontal: 16, gap: 6, paddingBottom: 14 },
@@ -355,7 +355,7 @@ const st = StyleSheet.create({
   gymRow:      { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
   gymName:     { fontSize: 14, fontWeight: '700', color: C.text },
   gymSub:      { fontSize: 12, color: C.textSub, marginTop: 2 },
-  gymMachines: { fontSize: 11, color: C.textDim, fontWeight: '600' },
+  gymMachines: { fontSize: 11, color: C.textSub, fontWeight: '600' },
   removeBtn:   { padding: 6 },
 
   machineGrid: {
@@ -368,5 +368,5 @@ const st = StyleSheet.create({
   },
 
   emptyState: { alignItems: 'center', paddingVertical: 32, gap: 10, marginHorizontal: 16 },
-  emptyText:  { fontSize: 13, color: C.textDim, textAlign: 'center' },
+  emptyText:  { fontSize: 13, color: C.textSub, textAlign: 'center' },
 });

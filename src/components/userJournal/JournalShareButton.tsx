@@ -51,7 +51,7 @@ export default function JournalShareButton({ userId, nickname }: Props) {
   }
 
   return (
-    <TouchableOpacity style={s.btn} onPress={onPress} activeOpacity={0.8} accessibilityLabel="운동일지 링크 공유">
+    <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.btn} onPress={onPress} activeOpacity={0.8} accessibilityLabel="운동일지 링크 공유">
       {busy ? <ActivityIndicator size="small" color={C.text} /> : <Ionicons name="share-outline" size={18} color={C.text} />}
     </TouchableOpacity>
   );

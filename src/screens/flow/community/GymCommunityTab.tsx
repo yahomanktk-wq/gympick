@@ -135,5 +135,5 @@ const s = StyleSheet.create({
   subBtnActive:  { backgroundColor: C.accent },
   subText:       { color: C.textSub, fontSize: 14, fontWeight: '700' },
   subTextActive: { color: C.bg, fontWeight: '800' },
-  subHint:       { color: C.textDim, fontSize: 12, textAlign: 'center', marginBottom: 24 },
+  subHint:       { color: C.textSub, fontSize: 12, textAlign: 'center', marginBottom: 24 },
 });

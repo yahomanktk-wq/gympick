@@ -91,7 +91,7 @@ function NavHeader({
   return (
     <View style={s.navHeader}>
       {onBack ? (
-        <TouchableOpacity style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onBack!(); }} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onBack!(); }} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={20} color={C.text} />
         </TouchableOpacity>
       ) : (
@@ -100,7 +100,7 @@ function NavHeader({
       <Text style={s.navTitle} numberOfLines={1}>
         {title}
       </Text>
-      <TouchableOpacity style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onClose(); }} activeOpacity={0.7}>
+      <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onClose(); }} activeOpacity={0.7}>
         <Ionicons name="close" size={20} color={C.textSub} />
       </TouchableOpacity>
     </View>
@@ -172,7 +172,7 @@ function MachineListRow({
       {/* Reorder & remove — hidden in readOnly mode */}
       {!readOnly && (
         <View style={s.listRowActions}>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
             style={[s.iconBtn, index === 0 && s.iconBtnDisabled]}
             onPress={onMoveUp}
             disabled={index === 0}
@@ -180,7 +180,7 @@ function MachineListRow({
           >
             <Ionicons name="chevron-up" size={16} color={index === 0 ? C.textDim : C.textSub} />
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
             style={[s.iconBtn, index === total - 1 && s.iconBtnDisabled]}
             onPress={onMoveDown}
             disabled={index === total - 1}
@@ -188,7 +188,7 @@ function MachineListRow({
           >
             <Ionicons name="chevron-down" size={16} color={index === total - 1 ? C.textDim : C.textSub} />
           </TouchableOpacity>
-          <TouchableOpacity style={[s.iconBtn, s.removeBtn]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); onRemove(); }} activeOpacity={0.7}>
+          <TouchableOpacity hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }} style={[s.iconBtn, s.removeBtn]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); onRemove(); }} activeOpacity={0.7}>
             <Ionicons name="close" size={16} color="#ff6b6b" />
           </TouchableOpacity>
         </View>
@@ -551,7 +551,7 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   headLabel: { ...T.section, color: C.text },
-  headHint: { ...T.micro, color: C.textDim },
+  headHint: { ...T.micro, color: C.textSub },
 
   // Machine list row
   listRow: {
@@ -607,7 +607,7 @@ const s = StyleSheet.create({
     gap: 10,
   },
   emptyTitle: { ...T.body, color: C.textSub, fontWeight: '600' },
-  emptyHint: { ...T.label, color: C.textDim, textAlign: 'center' },
+  emptyHint: { ...T.label, color: C.textSub, textAlign: 'center' },
 
   // Add Machine toggle
   addToggleBtn: {
@@ -674,7 +674,7 @@ const s = StyleSheet.create({
   },
   addRowName: { fontSize: 14, fontWeight: '700', color: C.text },
   addEmptyBox: { paddingVertical: 16, alignItems: 'center' },
-  addEmptyText: { ...T.label, color: C.textDim },
+  addEmptyText: { ...T.label, color: C.textSub },
 
   // CTA
   ctaBar: {

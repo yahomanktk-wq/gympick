@@ -101,6 +101,6 @@ const s = StyleSheet.create({
   dayToday:    { borderWidth: 2, borderColor: C.accent },
   dayFuture:   { opacity: 0.3 },
   empty:       { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  emptyDate:   { fontSize: 18, fontWeight: '700', color: C.textDim },
-  emptyDay:    { fontSize: 10, color: C.textDim },
+  emptyDate:   { fontSize: 18, fontWeight: '700', color: C.textSub },
+  emptyDay:    { fontSize: 10, color: C.textSub },
 });

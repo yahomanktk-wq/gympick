@@ -65,7 +65,7 @@ export default function MachinePRSection({ userId, machineId, titleStyle }: Prop
           <Text style={{ fontSize: 13, color: C.textSub }}>아직 이 머신 기록이 없어요</Text>
         )}
         {!loading && (
-          <Text style={{ fontSize: 11, color: C.textDim, marginTop: 8 }}>
+          <Text style={{ fontSize: 11, color: C.textSub, marginTop: 8 }}>
             추정 1RM = 무게 × (1 + 횟수 ÷ 30)
           </Text>
         )}

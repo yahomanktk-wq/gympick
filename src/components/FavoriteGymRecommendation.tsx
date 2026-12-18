@@ -218,7 +218,7 @@ const s = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    color:    C.textDim,
+    color: C.textSub,
     flex:     1,
   },
   headerRow: {
@@ -235,7 +235,7 @@ const s = StyleSheet.create({
   },
   subtitle: {
     fontSize: 11,
-    color:    C.textDim,
+    color: C.textSub,
   },
   mapToggleBtn: {
     flexDirection:     'row',
@@ -321,7 +321,7 @@ const s = StyleSheet.create({
   },
   dot: {
     fontSize: 11,
-    color:    C.textDim,
+    color: C.textSub,
   },
   gymDist: {
     fontSize:   11,

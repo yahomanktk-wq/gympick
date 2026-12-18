@@ -89,5 +89,5 @@ const st = StyleSheet.create({
     letterSpacing: -1,
     textAlign:     'center',
   },
-  days: { fontSize: 11, fontWeight: '600', color: C.textSub, marginTop: 1 },
+  days: { fontSize: 11, fontWeight: '600', color: C.textSub, marginTop: 1, fontVariant: ['tabular-nums'] },
 });

@@ -50,11 +50,11 @@ export default function TextComposeModal({
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={s.header}>
-            <TouchableOpacity onPress={onClose} style={s.headerBtn} activeOpacity={0.7}>
+            <TouchableOpacity hitSlop={{ top: 4, bottom: 4 }} onPress={onClose} style={s.headerBtn} activeOpacity={0.7}>
               <Text style={s.cancel}>취소</Text>
             </TouchableOpacity>
             <Text style={s.title}>{title}</Text>
-            <TouchableOpacity onPress={send} disabled={!canSend} style={s.headerBtn} activeOpacity={0.7}>
+            <TouchableOpacity hitSlop={{ top: 4, bottom: 4 }} onPress={send} disabled={!canSend} style={s.headerBtn} activeOpacity={0.7}>
               {sending
                 ? <ActivityIndicator size="small" color={C.accent} />
                 : <Text style={[s.submit, !canSend && { opacity: 0.35 }]}>{submitLabel}</Text>}

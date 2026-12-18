@@ -164,7 +164,7 @@ export default function PRHistoryScreen({ onClose }: { onClose: () => void }) {
       {/* Header */}
       <View style={s.header}>
         <Text style={s.heading}>PR 기록</Text>
-        <TouchableOpacity style={s.closeBtn} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.closeBtn} onPress={onClose} activeOpacity={0.7}>
           <Ionicons name="close" size={20} color={C.textSub} />
         </TouchableOpacity>
       </View>
@@ -238,10 +238,10 @@ const ch = StyleSheet.create({
   container: { marginHorizontal: 16, marginTop: 8, marginBottom: 4 },
   barArea:   { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   barCol:    { alignItems: 'center', justifyContent: 'flex-end' },
-  barLabel:  { fontSize: 9, fontWeight: '700', color: C.textDim, marginBottom: 4 },
+  barLabel:  { fontSize: 9, fontWeight: '700', color: C.textSub, marginBottom: 4 },
   bar:       { borderRadius: 4 },
   dateRow:   { flexDirection: 'row', gap: 6, marginTop: 6 },
-  dateLabel: { fontSize: 9, color: C.textDim, textAlign: 'center' },
+  dateLabel: { fontSize: 9, color: C.textSub, textAlign: 'center' },
 });
 
 // --- Screen styles
@@ -286,7 +286,7 @@ const s = StyleSheet.create({
   deltaText:  { fontSize: 11, fontWeight: '700' },
 
   noDataRow:  { paddingHorizontal: 16, paddingVertical: 12 },
-  noDataText: { fontSize: 13, color: C.textDim },
+  noDataText: { fontSize: 13, color: C.textSub },
 
   historyList: { marginTop: 12 },
   historyRow: {
@@ -295,8 +295,8 @@ const s = StyleSheet.create({
   },
   historyRowBorder: { borderTopWidth: 1, borderTopColor: C.border },
   historyDate:   { fontSize: 13, color: C.textSub, fontWeight: '500' },
-  historyWeight: { fontSize: 15, fontWeight: '800', color: C.text, letterSpacing: -0.3 },
-  historyReps:   { fontSize: 12, color: C.textDim, fontWeight: '600', marginLeft: 6, width: 32 },
+  historyWeight: { fontSize: 15, fontWeight: '800', color: C.text, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  historyReps:   { fontSize: 12, color: C.textSub, fontWeight: '600', marginLeft: 6, width: 32 },
 
   emptyState: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: C.text, marginTop: 16 },
@@ -308,6 +308,6 @@ const s = StyleSheet.create({
   newPRRow:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 11 },
   newPRRowBorder:{ borderTopWidth: 1, borderTopColor: C.border },
   newPRName:     { fontSize: 13, fontWeight: '700', color: C.text },
-  newPRWeight:   { fontSize: 16, fontWeight: '900', color: C.accent, letterSpacing: -0.3 },
-  newPRReps:     { fontSize: 12, color: C.textDim, fontWeight: '600', marginLeft: 5, width: 36 },
+  newPRWeight:   { fontSize: 16, fontWeight: '900', color: C.accent, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  newPRReps:     { fontSize: 12, color: C.textSub, fontWeight: '600', marginLeft: 5, width: 36 },
 });

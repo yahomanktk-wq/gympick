@@ -50,7 +50,7 @@ function PeriodChips({
       contentContainerStyle={s.chipRow}
     >
       {PERIOD_FILTERS.map(f => (
-        <TouchableOpacity
+        <TouchableOpacity hitSlop={{ top: 2, bottom: 2 }}
           key={f}
           style={[s.chip, active === f && s.chipActive]}
           onPress={() => onSelect(f)}
@@ -156,7 +156,7 @@ export default function MachineHistoryScreen() {
 
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity style={s.backBtn} onPress={() => nav.goBack()} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.backBtn} onPress={() => nav.goBack()} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={22} color={C.text} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginHorizontal: 8 }}>
@@ -312,7 +312,7 @@ const s = StyleSheet.create({
   datePickerWrap: { marginTop: 8 },
   dateRangeRow:  { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dateBtn:       { flex: 1, backgroundColor: C.surface, borderRadius: R.inner, padding: 12 },
-  dateBtnLabel:  { fontSize: 10, color: C.textDim, fontWeight: '600', marginBottom: 3 },
+  dateBtnLabel:  { fontSize: 10, color: C.textSub, fontWeight: '600', marginBottom: 3 },
   dateBtnValue:  { fontSize: 13, color: C.text, fontWeight: '700' },
   dateSeparator: { fontSize: 14, color: C.textSub, fontWeight: '700' },
 
@@ -322,7 +322,7 @@ const s = StyleSheet.create({
   summaryGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   summaryCell: { width: '50%', alignItems: 'center', paddingVertical: 10 },
   summaryCellBorder: { width: '50%', alignItems: 'center', paddingVertical: 10, borderLeftWidth: 1, borderLeftColor: C.border },
-  summaryVal:  { fontSize: 18, fontWeight: '900', color: C.text, marginBottom: 3 },
+  summaryVal:  { fontSize: 18, fontWeight: '900', color: C.text, marginBottom: 3, fontVariant: ['tabular-nums'] },
   summaryLab:  { fontSize: 10, color: C.textSub, fontWeight: '600' },
 
   emptyState: { alignItems: 'center', paddingTop: 48, gap: 12 },

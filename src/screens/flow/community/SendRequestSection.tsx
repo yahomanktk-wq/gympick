@@ -190,7 +190,7 @@ const s = StyleSheet.create({
   },
   infoText: {
     ...T.micro,
-    color: C.textDim,
+    color: C.textSub,
   },
 
   // Quick templates
@@ -228,7 +228,7 @@ const s = StyleSheet.create({
   },
   charCount: {
     ...T.micro,
-    color: C.textDim,
+    color: C.textSub,
     textAlign: 'right',
     marginBottom: 14,
   },
@@ -245,7 +245,7 @@ const s = StyleSheet.create({
   },
   loginBannerText: {
     fontSize:   12,
-    color:      C.textDim,
+    color: C.textSub,
     fontWeight: '600',
     flex:       1,
   },

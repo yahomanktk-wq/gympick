@@ -66,5 +66,5 @@ const s = StyleSheet.create({
   brand:    { fontSize: 12, color: C.textSub, marginTop: 2 },
   prBox:    { alignItems: 'flex-end', backgroundColor: C.accentBg, borderRadius: R.inner, paddingHorizontal: 10, paddingVertical: 6 },
   prLabel:  { fontSize: 10, fontWeight: '900', color: C.accent, letterSpacing: 0.5 },
-  prVal:    { fontSize: 14, fontWeight: '800', color: C.accent, marginTop: 2 },
+  prVal:    { fontSize: 14, fontWeight: '800', color: C.accent, marginTop: 2, fontVariant: ['tabular-nums'] },
 });

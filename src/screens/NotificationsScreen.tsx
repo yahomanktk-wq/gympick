@@ -174,12 +174,12 @@ export default function NotificationsScreen({ onClose }: Props) {
 
       {/* 헤더 */}
       <View style={s.header}>
-        <TouchableOpacity onPress={onClose} style={s.headerBtn}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} onPress={onClose} style={s.headerBtn}>
           <Ionicons name="chevron-down" size={22} color={C.text} />
         </TouchableOpacity>
         <Text style={s.headerTitle}>알림</Text>
         {unreadCount > 0 ? (
-          <TouchableOpacity onPress={handleMarkAllRead} style={s.headerBtn}>
+          <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} onPress={handleMarkAllRead} style={s.headerBtn}>
             <Text style={{ fontSize: 12, fontWeight: '700', color: C.accent }}>모두 읽음</Text>
           </TouchableOpacity>
         ) : (
@@ -271,7 +271,7 @@ const s = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', color: C.text },
 
   empty:     { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  emptyText: { fontSize: 14, color: C.textDim, fontWeight: '600' },
+  emptyText: { fontSize: 14, color: C.textSub, fontWeight: '600' },
 
   item: {
     flexDirection: 'row', alignItems: 'flex-start',
@@ -282,7 +282,7 @@ const s = StyleSheet.create({
   iconWrap:        { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   itemTitle:       { fontSize: 14, fontWeight: '600', color: C.textSub },
   itemTitleUnread: { color: C.text, fontWeight: '700' },
-  itemBody:        { fontSize: 13, color: C.textDim, lineHeight: 18 },
-  itemTime:        { fontSize: 11, color: C.textDim, marginTop: 2 },
+  itemBody:        { fontSize: 13, color: C.textSub, lineHeight: 18 },
+  itemTime:        { fontSize: 11, color: C.textSub, marginTop: 2 },
   unreadDot:       { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent, marginTop: 4, flexShrink: 0 },
 });

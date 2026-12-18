@@ -112,6 +112,6 @@ const s = StyleSheet.create({
   notice:      { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
   noticeText:  { flex: 1, color: C.textSub, fontSize: 12, lineHeight: 17 },
   bodyInput:   { color: C.text, fontSize: 15, lineHeight: 22, minHeight: 160, textAlignVertical: 'top', backgroundColor: C.surface, borderRadius: R.inner, borderWidth: 1, borderColor: C.border, padding: 14, marginTop: 6 },
-  count:       { color: C.textDim, fontSize: 11, textAlign: 'right' },
+  count:       { color: C.textSub, fontSize: 11, textAlign: 'right' },
   label:       { color: C.text, fontSize: 13, fontWeight: '700', marginTop: 6 },
 });

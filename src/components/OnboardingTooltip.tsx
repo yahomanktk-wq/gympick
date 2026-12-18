@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   progressText: { fontSize: 12, fontWeight: '700', color: C.accent },
-  skipText: { fontSize: 12, fontWeight: '600', color: C.textDim },
+  skipText: { fontSize: 12, fontWeight: '600', color: C.textSub },
   message: { fontSize: 14, color: C.text, lineHeight: 20, fontWeight: '600' },
   nextBtn: {
     flexDirection: 'row',

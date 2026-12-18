@@ -150,7 +150,7 @@ const s = StyleSheet.create({
   },
   emptyText: {
     ...T.label,
-    color:      C.textDim,
+    color: C.textSub,
     textAlign:  'center',
     lineHeight: 20,
   },
@@ -165,7 +165,7 @@ const s = StyleSheet.create({
   },
   yLabel: {
     fontSize:   9,
-    color:      C.textDim,
+    color: C.textSub,
     fontWeight: '600',
   },
   xLabels: {

@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
 
   empty:       { alignItems: 'center', paddingTop: 72, gap: 8 },
   emptyText:   { fontSize: 17, fontWeight: '700', color: C.textSub, marginTop: 8 },
-  emptyHint:   { fontSize: 13, color: C.textDim },
+  emptyHint:   { fontSize: 13, color: C.textSub },
   emptyBtn:    { marginTop: 14, paddingHorizontal: 22, paddingVertical: 10, borderRadius: R.pill, backgroundColor: C.accent },
   emptyBtnText:{ fontSize: 13, fontWeight: '700', color: C.bg },
 });

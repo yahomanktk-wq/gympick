@@ -96,7 +96,7 @@ function NavHeader({
   return (
     <View style={s.navHeader}>
       {onBack ? (
-        <TouchableOpacity style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onBack!(); }} activeOpacity={0.7}>
+        <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onBack!(); }} activeOpacity={0.7}>
           <Ionicons name="chevron-back" size={20} color={C.text} />
         </TouchableOpacity>
       ) : (
@@ -105,7 +105,7 @@ function NavHeader({
       <Text style={s.navTitle} numberOfLines={1}>
         {title}
       </Text>
-      <TouchableOpacity style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onClose(); }} activeOpacity={0.7}>
+      <TouchableOpacity hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} style={s.navBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onClose(); }} activeOpacity={0.7}>
         <Ionicons name="close" size={20} color={C.textSub} />
       </TouchableOpacity>
     </View>
@@ -400,7 +400,7 @@ export default function RoutineReferenceScreen({
             }
           }}
         >
-          <SectionHeader icon="add-circle-outline" label="Start Fresh" />
+          {/* 2026-12-17: 카드 제목과 같은 뜻의 영어 소제목("Start Fresh") 삭제 */}
           <TouchableOpacity
             style={[s.card, s.startFreshCard]}
             onPress={() => {
@@ -626,7 +626,7 @@ const s = StyleSheet.create({
   },
   cardHint: {
     ...T.micro,
-    color: C.textDim,
+    color: C.textSub,
     marginTop: 4,
   },
   cardChevron: {
@@ -715,6 +715,6 @@ const s = StyleSheet.create({
   },
   emptyText: {
     ...T.label,
-    color: C.textDim,
+    color: C.textSub,
   },
 });
