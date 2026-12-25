@@ -14,6 +14,10 @@ import * as Haptics from 'expo-haptics';
 import { C, R } from '../../theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import GymPickLogo from '../../components/GymPickLogo';
+// 2026-12-22: 인증샷 '표시할 정보' 줄도 실시간 미리보기에 표시
+import OunwanInfoLine from './photo/OunwanInfoLine';
+import type { OunwanInfoPart } from '../../lib/ounwanInfo';
+import { applyOverlayFields } from '../../lib/overlayFields';
 import { LeftColOverlayB, ClassicOverlay, GridOverlayC, GridOverlayD, GridOverlayE, PosterOverlay, RosterOverlay, CardsOverlayH, getFontSet, getLayoutType, type OverlayStyle } from './PostWorkoutLogModal';
 import FckingOverlay, { FCKING_FONT } from './photo/FckingOverlay';
 import { useFonts } from 'expo-font';
@@ -36,6 +40,10 @@ interface Props {
   textColor: string;
   muscleLabel: string;
   overlayStyle?: OverlayStyle;
+  /** 2026-12-22: '표시할 정보' 줄 글자 (켠 항목이 없으면 '') */
+  infoParts?: OunwanInfoPart[];
+  /** 2026-12-25: 레이아웃에서 끈 항목 */
+  hiddenFields?: string[];
   onCaptureDone: (uri: string) => void;
   onCancel: () => void;
 }
@@ -48,6 +56,8 @@ export default function WorkoutCameraOverlay({
   textColor,
   muscleLabel,
   overlayStyle,
+  infoParts,
+  hiddenFields,
   onCaptureDone,
   onCancel,
 }: Props) {
@@ -235,67 +245,27 @@ export default function WorkoutCameraOverlay({
             const style = overlayStyle ?? 's1a';
             const fs = getFontSet(style);
             const layout = getLayoutType(style);
-            const commonProps = { exercises, logs, nickname: displayName, timestamp, muscleLabel, tc, photoW: PHOTO_W, photoH: PHOTO_H };
+            const commonProps = applyOverlayFields({ exercises, logs, nickname: displayName, timestamp, muscleLabel, tc, photoW: PHOTO_W, photoH: PHOTO_H }, hiddenFields, layout);
 
             if (layout === 'a') {
               return (
-                <ClassicOverlay
-                  exercises={exercises}
-                  logs={logs}
-                  nickname={displayName}
-                  timestamp={timestamp}
-                  muscleLabel={muscleLabel}
-                  tc={tc}
-                  photoW={PHOTO_W}
-                  photoH={PHOTO_H}
-                  fontSet={fs}
-                />
+                <ClassicOverlay {...commonProps} fontSet={fs} />
               );
             }
             if (layout === 'b') {
               return <LeftColOverlayB {...commonProps} fontSet={fs} />;
             }
             if (layout === 'd') {
-              return <GridOverlayD
-                exercises={exercises}
-                logs={logs}
-                nickname={displayName}
-                timestamp={timestamp}
-                muscleLabel={muscleLabel}
-                tc={tc}
-                photoW={PHOTO_W}
-                photoH={PHOTO_H}
-                fontSet={fs}
-              />;
+              return <GridOverlayD {...commonProps} fontSet={fs} />;
             }
             if (layout === 'c') {
               return (
-                <GridOverlayC
-                  exercises={exercises}
-                  logs={logs}
-                  nickname={displayName}
-                  timestamp={timestamp}
-                  muscleLabel={muscleLabel}
-                  tc={tc}
-                  photoW={PHOTO_W}
-                  photoH={PHOTO_H}
-                  fontSet={fs}
-                />
+                <GridOverlayC {...commonProps} fontSet={fs} />
               );
             }
             if (layout === 'e') {
               return (
-                <GridOverlayE
-                  exercises={exercises}
-                  logs={logs}
-                  nickname={displayName}
-                  timestamp={timestamp}
-                  muscleLabel={muscleLabel}
-                  tc={tc}
-                  photoW={PHOTO_W}
-                  photoH={PHOTO_H}
-                  fontSet={fs}
-                />
+                <GridOverlayE {...commonProps} fontSet={fs} />
               );
             }
             // 2026-12-04: 실시간 미리보기에도 POSTER / ROSTER / Sport Card / F*CKING 표시
@@ -305,6 +275,14 @@ export default function WorkoutCameraOverlay({
             if (layout === 'i') return <FckingOverlay {...commonProps} fontSet={fs} />;
             return null;
           })()}
+
+          {/* 2026-12-22: 표시할 정보 (연속 운동 · 헬스장 · 체중·키) — 인증샷과 같은 위치·글꼴 */}
+          <OunwanInfoLine
+            parts={infoParts ?? []}
+            layout={currentLayoutType}
+            tc={tc}
+            fontFamily={getFontSet(overlayStyle ?? 's1a').nickname}
+          />
 
           {/* 테두리 — 레이아웃 E는 각진 디자인이라 생략 */}
           {!['e', 'f', 'g', 'h', 'i'].includes(currentLayoutType) && (

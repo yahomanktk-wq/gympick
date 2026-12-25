@@ -39,7 +39,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { C, R, T } from '../../theme';
 import { GymWithMachines, Machine, MACHINES } from '../../data';
 import { MOCK_SESSIONS, getMachinePRsFull, getMachinePRsFromSets } from '../../data/workoutSessions';
-import { WorkoutLog, WorkoutEntry, WorkoutSet } from '../../data/types';
+import { WorkoutLog, WorkoutEntry, WorkoutSet, UserSplitConfig } from '../../data/types';
 import { addNewSession } from '../../data/sessionStore';
 import { saveTemplate, getTemplates, deleteTemplate, WorkoutTemplate } from '../../data/templateStore';
 import { recordPR } from '../../data/prStore';
@@ -68,7 +68,7 @@ import TodayWorkoutListScreen from './TodayWorkoutListScreen';
 import MachineCard from '../../components/MachineCard';
 import MachineCardBorder from '../../components/MachineCardBorder';
 import RoutineCardMachineThumb from '../../components/RoutineCardMachineThumb';
-import { FREE_WEIGHTS, FreeWeightExercise } from '../../data/freeWeights';
+import { FREE_WEIGHTS, FreeWeightExercise, equipmentOf } from '../../data/freeWeights';
 import { fetchFreeWeights, fetchWorkoutLogs } from '../../lib/db';
 import { fetchMachines, getMachinesCacheSync } from '../../lib/db/machines';
 import * as Location from 'expo-location';
@@ -77,6 +77,15 @@ import { fetchGymsWithMachines } from '../../lib/db/gyms';
 import { getBrandLogo } from '../../lib/brands/brandLogoStore';
 import { fetchSplitConfig } from '../../lib/db/splitRoutine';
 import { syncSplitProgress } from '../../lib/splitProgress';
+// 2026-12-22: 오운완 '표시할 정보' (연속 운동 · 헬스장 · 체중·키)
+import {
+  DEFAULT_PREFS, buildInfoParts, computeOunwanStreak, lastBodyFromSessions, loadOunwanInfoStore, saveOunwanInfoStore, parseBody,
+  type OunwanInfo, type OunwanInfoPart, type OunwanInfoPrefs,
+} from '../../lib/ounwanInfo';
+import { applyOverlayFields, brandTag } from '../../lib/overlayFields';
+import PhotoEditTabs, { type PhotoEditTab } from './photo/PhotoEditTabs';
+import OunwanInfoSettings from './photo/OunwanInfoSettings';
+import OunwanInfoLine from './photo/OunwanInfoLine';
 import { DefaultOunwanBackground, COLORS_HIDDEN_ON_DEFAULT_BG } from './photo/defaultOunwanBackground';
 import { getTodayTarget, getTodayTargets, isRestToday, toEnMuscle, parseMuscles } from '../../lib/splitUtils';
 import { performedMuscles } from '../../lib/performedMuscles';
@@ -96,6 +105,10 @@ import ShimmerText from '../../components/motion/ShimmerText';
 import FckingOverlay, { FCKING_FONT } from './photo/FckingOverlay';
 import MachineSearchBar from './exerciseSelect/MachineSearchBar';
 import ExerciseGridCard from './exerciseSelect/ExerciseGridCard';
+// 2026-12-22: 케이블 머신 → 케이블 동작 선택
+import CableExercisePicker from './exerciseSelect/CableExercisePicker';
+import { stationKindOf, exercisesForStation, type StationKind } from './exerciseSelect/stationExercises';
+import FwEquipmentChips from './exerciseSelect/FwEquipmentChips';
 import LastRecordCard from './setLogging/LastRecordCard';
 import { buildMachineHistory, fmtSet, type PastRecord, type PastSet } from './setLogging/machineHistory';
 import EdgeSwipeBack from './exerciseSelect/EdgeSwipeBack';
@@ -923,7 +936,7 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   dbFreeWeights: typeof FREE_WEIGHTS;
   /** 2026-12-02: 이 헬스장에서 써본 머신 id (최근 사용순) */
   triedMachineIds: string[];
-  onSelectExercise: (id: string) => void;
+  onSelectExercise: (id: string, opts?: { stationId?: string }) => void;
   onLoadTemplate: (tpl: WorkoutTemplate) => void;
   onDeleteTemplate: (id: string) => void;
   onFinish: () => void;
@@ -940,6 +953,8 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   // "다른 부위도 보기"(viewMode==='all') 상태의 프리웨이트 목록은 부위 필터가 없어
   // 129개가 뒤섞여 나온다 — 이때만 부위 필터칩으로 좁혀볼 수 있게 한다. null이면 전체.
   const [fwMuscleFilter,  setFwMuscleFilter]  = useState<string | null>(null);
+  // 2026-12-22: 프리웨이트 도구 필터 (null = 전체)
+  const [fwEquipFilter,   setFwEquipFilter]   = useState<string | null>(null);
 
   const exerciseGridRef = useRef<View>(null);
 
@@ -1069,7 +1084,34 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
   // Start Fresh 모드에서 "프리웨이트 보기"가 활성화된 상태
   const showFreeWeightList = !hasPreloaded && viewCategory === 'freeweight';
 
+  // 2026-12-22: 케이블 머신 카드를 누르면 바로 기록하지 않고 '케이블 동작 선택'을 연다
+  // 2026-12-23: 스미스 머신도 같은 방식 ('스미스 동작 선택' — 바벨 동작)
+  // 닫을 때 station은 남겨둔다 — 내려가는 동안 제목·목록이 케이블로 바뀌어 보이지 않게
+  const [station, setStation] = useState<{ machine: Machine; kind: StationKind } | null>(null);
+  const [stationOpen, setStationOpen] = useState(false);
+  const stationExercises = useMemo(() => {
+    if (!station) return [];
+    return exercisesForStation(station.kind, dbFreeWeights.length > 0 ? dbFreeWeights : FREE_WEIGHTS);
+  }, [station, dbFreeWeights]);
+
+  function handleStationPick(exerciseId: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    track('exercise_pick', { source: station?.kind ?? 'cable', station_id: station?.machine.id ?? null });
+    const stationId = station?.machine.id;
+    setStationOpen(false);
+    onSelectExercise(exerciseId, { stationId });
+  }
+
   function handleCardPress(id: string) {
+    const pressed = gym.machines.find(m => m.id === id) ?? allMachinesMap[id];
+    const kind = stationKindOf(pressed);
+    if (pressed && kind) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      track(`${kind}_station_open`, { station_id: id });
+      setStation({ machine: pressed, kind });
+      setStationOpen(true);
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     // 효과 측정: 어디서 골랐는지 (검색 / 써본 머신 / 루틴 / 일반 목록)
     track('exercise_pick', {
@@ -1086,7 +1128,9 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
 
   // Start Fresh(프리웨이트 보기): 써본 프리웨이트를 앞으로
   const fwListSorted: Machine[] = (() => {
-    const asMachines = freeWeightsFiltered.map(fw => (
+    const asMachines = freeWeightsFiltered
+      .filter(fw => !fwEquipFilter || equipmentOf(fw) === fwEquipFilter)
+      .map(fw => (
       { id: fw.id, name: fw.name, brand: fw.brand, targetMuscle: fw.targetMuscle, category: 'Free Weight', exerciseKind: 'freeweight' as const } as Machine
     ));
     const { tried, others } = splitTried(asMachines, triedMachineIds);
@@ -1129,7 +1173,8 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
       <StepBar total={5} current={2} />
 
       {/* 템플릿 행 + 검색 + 머신/프리웨이트 토글 헤더는 스크롤 영역 밖의 고정 헤더다 */}
-      <View style={s.listPad}>
+      {/* 2026-12-25: 아래 여백 24 제거 — 각 줄의 아래 간격(10~12)만으로 카드 목록과 띄운다 */}
+      <View style={[s.listPad, { paddingBottom: 0 }]}>
         <View style={s.tplRow}>
           <Text style={s.hint}>운동한 머신을 누르면 바로 기록을 시작해요</Text>
           {templates.length > 0 && (
@@ -1198,12 +1243,21 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
           </View>
         )}
 
+        {/* 2026-12-22: 프리웨이트 도구 필터 (바벨/덤벨/케이블…) */}
+        {!searching && showFreeWeightList && (
+          <FwEquipmentChips
+            present={new Set(freeWeightsFiltered.map(fw => equipmentOf(fw)))}
+            value={fwEquipFilter}
+            onChange={setFwEquipFilter}
+          />
+        )}
+
         {/* "다른 부위도 보기" 상태의 프리웨이트 목록(부위 필터 없이 129개)만 부위 필터칩 노출 */}
         {!searching && showFreeWeightList && viewMode === 'all' && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={s.fwFilterScroll}
+            style={[s.fwFilterScroll, { marginTop: 0, marginBottom: 10 }]}
             contentContainerStyle={s.fwFilterRow}
           >
             <TouchableOpacity
@@ -1233,6 +1287,26 @@ function ExerciseSelectStep({ gym, selectedMuscles, loggedIds, preloadedIds, rou
           </ScrollView>
         )}
       </View>
+
+      <CableExercisePicker
+        visible={stationOpen}
+        kind={station?.kind ?? 'cable'}
+        station={station?.machine ?? null}
+        exercises={stationExercises}
+        selectedMuscles={selectedMuscles}
+        triedIds={triedMachineIds}
+        completedIds={loggedMachineIds}
+        cardWidth={MACHINE_CARD_W2}
+        usage={usage}
+        onPick={handleStationPick}
+        onPickStation={(stationId) => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          track('exercise_pick', { source: `${station?.kind ?? 'cable'}_station_direct`, station_id: stationId });
+          setStationOpen(false);
+          onSelectExercise(stationId);
+        }}
+        onClose={() => setStationOpen(false)}
+      />
 
       <FlatList
         data={rows}
@@ -1809,11 +1883,11 @@ export function ClassicOverlay({ exercises, logs, nickname, timestamp, muscleLab
         <GymPickLogo color={tc} width={LOGO_STRIP_W_L} height={LOGO_STRIP_H_L} />
       </View>
       <View style={s.overlayTopRight}>
-        <Text style={[s.overlayUsername, { color: tc, fontFamily: fontSet.nickname, fontWeight: Platform.OS === 'android' ? undefined : '900' }, androidFauxBold(tc)]}>{nickname}</Text>
+        {!!nickname && <Text style={[s.overlayUsername, { color: tc, fontFamily: fontSet.nickname, fontWeight: Platform.OS === 'android' ? undefined : '900' }, androidFauxBold(tc)]}>{nickname}</Text>}
         <Text style={[s.overlayTimestamp, { color: tc, fontFamily: fontSet.nickname, fontWeight: Platform.OS === 'android' ? undefined : '500' }, androidFauxBold(tc)]}>{timestamp}</Text>
       </View>
       <View style={s.overlayBottomLeft}>
-        <Text style={[s.overlayMuscleTitle, { color: tc, fontFamily: fontSet.muscle }]}>{muscleLabel}</Text>
+        {!!muscleLabel && <Text style={[s.overlayMuscleTitle, { color: tc, fontFamily: fontSet.muscle }]}>{muscleLabel}</Text>}
         <View style={s.sessionScroll}>
           {exercises.slice(0, 7).map(ex => {
             const sets     = logs[ex.id] ?? [];
@@ -1821,7 +1895,7 @@ export function ClassicOverlay({ exercises, logs, nickname, timestamp, muscleLab
             return (
               <View key={ex.id} style={s.overlayExBlock}>
                 <Text style={[s.overlayExName, { color: tc, fontFamily: fontSet.routine, fontWeight: Platform.OS === 'android' ? undefined : '900' }, androidFauxBold(tc)]} numberOfLines={1}>
-                  {`[${ex.brand.toUpperCase()}] ${ex.name.toUpperCase()}`}
+                  {`${brandTag(ex.brand)}${ex.name.toUpperCase()}`}
                 </Text>
                 {setsLine ? (
                   <Text style={[s.overlayExSet, { color: tc, fontFamily: fontSet.routine, fontWeight: Platform.OS === 'android' ? undefined : '500' }, androidFauxBold(tc)]} numberOfLines={2}>{setsLine}</Text>
@@ -2399,7 +2473,7 @@ export function LeftColOverlayB({ exercises, logs, nickname, timestamp, muscleLa
         </Text>
 
         {/* 타겟부위_day — 크고 굵게, 밑줄 없음 */}
-        <Text style={{
+        {!!muscleLabel && <Text style={{
           fontSize: 40,
           color: tc,
           fontFamily: fontSet.muscle,
@@ -2408,7 +2482,7 @@ export function LeftColOverlayB({ exercises, logs, nickname, timestamp, muscleLa
           marginBottom: 16,
         }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {muscleLabel}
-        </Text>
+        </Text>}
 
         {/* 운동 목록 */}
         <View>
@@ -2425,7 +2499,7 @@ export function LeftColOverlayB({ exercises, logs, nickname, timestamp, muscleLa
                   fontFamily: fontSet.routine,
                   ...androidFauxBold(tc),
                 }} numberOfLines={1}>
-                  {`[${ex.brand.toUpperCase()}] ${ex.name.toUpperCase()}`}
+                  {`${brandTag(ex.brand)}${ex.name.toUpperCase()}`}
                 </Text>
                 {setsLine ? (
                   <Text style={{
@@ -2501,7 +2575,7 @@ export function GridOverlayD({ exercises, logs, nickname, timestamp, muscleLabel
         alignItems: 'center',
       }}>
         {/* 타겟부위 — 최대한 크게, 한 줄 */}
-        <Text
+        {!!pureLabel && <Text
           style={{
             fontFamily: fontSet.muscle,
             color: tc,
@@ -2516,7 +2590,7 @@ export function GridOverlayD({ exercises, logs, nickname, timestamp, muscleLabel
           minimumFontScale={0.05}
         >
           {pureLabel}
-        </Text>
+        </Text>}
 
         {/* 3열 루틴 그리드 */}
         <View style={{
@@ -2530,7 +2604,7 @@ export function GridOverlayD({ exercises, logs, nickname, timestamp, muscleLabel
             const sets = logs[ex.id] ?? [];
             return (
               <View key={ex.id} style={{ width: COL_W, alignItems: 'center', marginBottom: 10 }}>
-                <Text style={{
+                {!!ex.brand && <Text style={{
                   fontSize: 8,
                   fontWeight: Platform.OS === 'android' ? undefined : '700',
                   color: tc,
@@ -2541,7 +2615,7 @@ export function GridOverlayD({ exercises, logs, nickname, timestamp, muscleLabel
                   ...androidFauxBold(tc),
                 }}>
                   {`[${ex.brand.toUpperCase()}]`}
-                </Text>
+                </Text>}
                 <Text style={{
                   fontSize: 9,
                   fontWeight: Platform.OS === 'android' ? undefined : '900',
@@ -2616,7 +2690,7 @@ export function GridOverlayC({ exercises, logs, nickname, timestamp, muscleLabel
       {/* 3열 운동 목록 */}
       <View style={{
         position: 'absolute',
-        top: OVERLAY_PAD + 28 + 48,
+        top: OVERLAY_PAD + 28 + (muscleLabel ? 48 : 8),   // 타겟부위를 끄면 그 자리만큼 위로
         left: OVERLAY_PAD,
         right: OVERLAY_PAD,
         flexDirection: 'row',
@@ -2628,9 +2702,9 @@ export function GridOverlayC({ exercises, logs, nickname, timestamp, muscleLabel
           const sets = logs[ex.id] ?? [];
           return (
             <View key={ex.id} style={{ width: COL_W, marginBottom: 10 }}>
-              <Text style={{ fontSize: 8, color: tc, opacity: 0.7, fontFamily: fontSet.routine, letterSpacing: 0.5 }} numberOfLines={1}>
+              {!!ex.brand && <Text style={{ fontSize: 8, color: tc, opacity: 0.7, fontFamily: fontSet.routine, letterSpacing: 0.5 }} numberOfLines={1}>
                 {`[${ex.brand.toUpperCase()}]`}
-              </Text>
+              </Text>}
               <Text style={{ fontSize: 9, fontWeight: Platform.OS === 'android' ? undefined : '900', color: tc, fontFamily: fontSet.routine, marginBottom: 2, ...androidFauxBold(tc) }} numberOfLines={2}>
                 {ex.name.toUpperCase()}
               </Text>
@@ -2755,7 +2829,7 @@ export function GridOverlayE({ exercises, logs, nickname, timestamp, muscleLabel
           >
             {nickname}
           </Text>
-          <Text style={{ fontSize: 10, color: tc, opacity: 0.6, marginHorizontal: 5, fontFamily: fontSet.nickname }}>|</Text>
+          {!!nickname && !!timestamp && <Text style={{ fontSize: 10, color: tc, opacity: 0.6, marginHorizontal: 5, fontFamily: fontSet.nickname }}>|</Text>}
           <Text
             style={{ fontSize: 9, fontWeight: Platform.OS === 'android' ? undefined : '600', color: tc, opacity: 0.85, fontFamily: fontSet.nickname, ...androidFauxBold(tc) }}
             numberOfLines={1}
@@ -2784,14 +2858,14 @@ export function GridOverlayE({ exercises, logs, nickname, timestamp, muscleLabel
 
       {/* 하단 고정: 타겟부위 + 3열 루틴 그리드 — bottom anchor라 내용이 늘면 위로 밀려 올라간다. 둘 다 가운데 정렬 */}
       <View style={{ position: 'absolute', left: OVERLAY_PAD, right: OVERLAY_PAD, bottom: OVERLAY_PAD }}>
-        <Text
+        {!!pureLabel && <Text
           style={{ fontSize: 32, color: tc, fontFamily: fontSet.muscle, letterSpacing: -1, marginBottom: 14, textAlign: 'center' }}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.5}
         >
           {pureLabel}
-        </Text>
+        </Text>}
 
         <View style={{ width: GRID_W, alignSelf: 'center' }}>
           {routineRows.map((row, ri) => (
@@ -2811,12 +2885,12 @@ export function GridOverlayE({ exercises, logs, nickname, timestamp, muscleLabel
                       />
                     )}
                     <View style={{ width: COL_W }}>
-                      <Text
+                      {!!ex.brand && <Text
                         style={{ fontSize: 7, fontWeight: Platform.OS === 'android' ? undefined : '700', color: tc, opacity: 0.75, letterSpacing: 0.2, fontFamily: fontSet.routine, textAlign: 'center', ...androidFauxBold(tc) }}
                         numberOfLines={1}
                       >
                         {`[${ex.brand.toUpperCase()}]`}
-                      </Text>
+                      </Text>}
                       <Text
                         style={{ fontSize: 8, fontWeight: Platform.OS === 'android' ? undefined : '900', color: tc, marginBottom: 2, fontFamily: fontSet.routine, textAlign: 'center', ...androidFauxBold(tc) }}
                         numberOfLines={2}
@@ -2861,7 +2935,7 @@ export function GridOverlayE({ exercises, logs, nickname, timestamp, muscleLabel
 // - 짐픽 로고는 화면 최하단 고정이 아니라 머신 목록 바로 아래에 위치
 export function PosterOverlay({ exercises, logs, nickname, timestamp, muscleLabel, tc, photoW, photoH, fontSet }: OverlayProps & { fontSet: FontSet }) {
   const pureLabel = muscleLabel.replace(/_?day$/i, '').replace(/\s*day$/i, '').trim() || muscleLabel;
-  const titleText = `${pureLabel} DAY`;
+  const titleText = pureLabel ? `${pureLabel} DAY` : '';
   const shownExercises = exercises.slice(0, 6);
 
   // 타이틀 20% 확대, 머신 목록 폰트 20% 축소·행간 50% 축소.
@@ -2883,7 +2957,7 @@ export function PosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
   // 다시 그려짐(한 프레임 내 반영이라 거의 눈에 띄지 않음).
   const [titleH, setTitleH] = useState(0);
   const TITLE_BLOCK_H_FALLBACK = Math.round(TITLE_FONT_SIZE * 1.05);
-  const effectiveTitleH = titleH > 0 ? titleH : TITLE_BLOCK_H_FALLBACK;
+  const effectiveTitleH = !titleText ? 0 : titleH > 0 ? titleH : TITLE_BLOCK_H_FALLBACK;
   const TITLE_OVERLAP   = Math.round(effectiveTitleH * 0.05);
 
   return (
@@ -2894,7 +2968,7 @@ export function PosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: ROW_GAP, columnGap: ITEM_GAP_H }}>
             {shownExercises.map((ex, i) => (
               <Text key={ex.id} style={{ fontSize: ITEM_FONT_SIZE, color: tc, fontFamily: fontSet.routine }}>
-                {`${String(i + 1).padStart(3, '0')} [${ex.brand.toUpperCase()}] ${ex.name.toUpperCase()}`}
+                {`${String(i + 1).padStart(3, '0')} ${brandTag(ex.brand)}${ex.name.toUpperCase()}`}
               </Text>
             ))}
           </View>
@@ -2906,7 +2980,7 @@ export function PosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
         </View>
 
         {/* "[타겟부위] DAY" — 머신 목록 위로 5% 겹쳐서 오버레이(최상위 레이어) */}
-        <Text
+        {!!titleText && <Text
           onLayout={(e) => {
             const h = Math.round(e.nativeEvent.layout.height);
             if (h > 0 && h !== titleH) setTitleH(h);
@@ -2927,7 +3001,7 @@ export function PosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
           minimumFontScale={0.05}
         >
           {titleText}
-        </Text>
+        </Text>}
       </View>
 
       {/* 짐픽 로고 — 화면 최하단 고정이 아니라 머신 목록 바로 아래 */}
@@ -3163,7 +3237,7 @@ function packGridLines(strings: string[], lineWidth: number, itemFontSize: numbe
 
 export function RosterOverlay({ exercises, logs, nickname, timestamp, muscleLabel, tc, photoW, photoH, fontSet }: OverlayProps & { fontSet: FontSet }) {
   const pureLabel = muscleLabel.replace(/_?day$/i, '').replace(/\s*day$/i, '').trim() || muscleLabel;
-  const titleText = `${pureLabel} DAY`;
+  const titleText = pureLabel ? `${pureLabel} DAY` : '';
   const shownExercises = exercises.slice(0, 6);
   const hasMore = exercises.length > 6;
 
@@ -3232,7 +3306,7 @@ export function RosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
   const GAP_2 = Math.round(photoW * 0.0025); // 머신목록 → 운동일시 (20차: 0.005→0.0025 추가 축소)
   const GAP_3 = 0;                            // 운동일시 → 타이틀 (19차부터 0 — 더 줄일 수 없음)
 
-  const gridItemStrings = shownExercises.map((ex, i) => `${String(i + 1).padStart(3, '0')} [${ex.brand.toUpperCase()}] ${ex.name.toUpperCase()}`);
+  const gridItemStrings = shownExercises.map((ex, i) => `${String(i + 1).padStart(3, '0')} ${brandTag(ex.brand)}${ex.name.toUpperCase()}`);
   const moreText = hasMore ? `+${exercises.length - 6} more...` : '';
   const allGridStrings = hasMore ? [...gridItemStrings, moreText] : gridItemStrings;
 
@@ -3282,7 +3356,7 @@ export function RosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
   // 100%→92%로 낮춰, 실제 렌더링 폭이 박스를 넘어 양끝이 잘리던 문제를 해결.
   // 두께 배수도 1.25→1.35로 늘려 실제 줄 높이에 대한 여유를 더 둠.
   const TITLE_TARGET_LEN = Math.round(GROUP_LEN * TITLE_FILL_RATIO);
-  const titleFontRaw    = TITLE_TARGET_LEN / (titleText.length * TITLE_CHAR_W_RATIO);
+  const titleFontRaw    = TITLE_TARGET_LEN / (Math.max(1, titleText.length) * TITLE_CHAR_W_RATIO);
   const TITLE_FONT_SIZE = Math.round(Math.min(MAX_TITLE_FONT_SIZE, Math.max(MIN_TITLE_FONT_SIZE, titleFontRaw)));
   const TITLE_LEN       = Math.round(titleText.length * TITLE_FONT_SIZE * TITLE_CHAR_W_RATIO);
   const TITLE_THICK     = Math.round(TITLE_FONT_SIZE * 1.35);
@@ -3312,7 +3386,7 @@ export function RosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
 
       {/* 2) 머신 목록 — 순번 + "[브랜드] 머신명" 텍스트, GRID_LEN 폭 안에서
           넘치면 항목 단위로 줄바꿈. 16차: 로고와의 간격은 GAP_1(독립 마진)로 관리 */}
-      <RotatedItem len={GRID_LEN} thick={GRID_THICK} style={{ marginLeft: GAP_1 }}>
+      {shownExercises.length > 0 && <RotatedItem len={GRID_LEN} thick={GRID_THICK} style={{ marginLeft: GAP_1 }}>
         <View style={{ width: GRID_LEN, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: ROW_GAP, columnGap: ITEM_GAP_H }}>
           {shownExercises.map((ex, i) => (
             <Text key={ex.id} style={{ fontSize: ITEM_FONT_SIZE, color: tc, fontFamily: fontSet.routine }}>
@@ -3325,19 +3399,19 @@ export function RosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
             </Text>
           )}
         </View>
-      </RotatedItem>
+      </RotatedItem>}
 
       {/* 3) 운동일시 — 고정 포맷이라 폭 고정(TIMESTAMP_LEN). 16차: 머신목록과의
           간격은 GAP_2(15차 값 유지, 겹침 방지). 21차: innerJustify='flex-start'로
           두께 여유를 로고 쪽에 몰아, 타이틀과 맞닿는 경계 쪽 여백을 최소화 */}
-      <RotatedItem len={TIMESTAMP_LEN} thick={TIMESTAMP_THICK} style={{ marginLeft: GAP_2 }} innerJustify="flex-start">
+      {!!timestamp && <RotatedItem len={TIMESTAMP_LEN} thick={TIMESTAMP_THICK} style={{ marginLeft: GAP_2 }} innerJustify="flex-start">
         <Text
           style={{ fontSize: TIMESTAMP_FONT_SIZE, color: tc, opacity: 0.85, fontFamily: fontSet.nickname, width: TIMESTAMP_LEN }}
           numberOfLines={1}
         >
           {timestamp}
         </Text>
-      </RotatedItem>
+      </RotatedItem>}
 
       {/* 4) "[타겟부위] DAY" — 15차: 글자 수와 무관하게 항상 밴드 전체 길이를
           채우도록 폰트 크기를 역산(TITLE_FONT_SIZE). 다른 요소와 두께를
@@ -3346,7 +3420,7 @@ export function RosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
           GAP_3가 이미 0이라 더 줄일 수 없어, innerJustify='flex-end'로 두께
           여유를 사진 바깥쪽(오른쪽)으로 몰아 운동일시와 맞닿는 경계의 여백을
           최소화(안전 여백 총량은 그대로, 위치만 반대편으로 이동). */}
-      <RotatedItem len={TITLE_LEN} thick={TITLE_THICK} style={{ marginLeft: GAP_3 }} innerJustify="flex-end">
+      {!!titleText && <RotatedItem len={TITLE_LEN} thick={TITLE_THICK} style={{ marginLeft: GAP_3 }} innerJustify="flex-end">
         <Text
           style={{
             fontFamily: fontSet.muscle,
@@ -3362,14 +3436,14 @@ export function RosterOverlay({ exercises, logs, nickname, timestamp, muscleLabe
         >
           {titleText}
         </Text>
-      </RotatedItem>
+      </RotatedItem>}
     </View>
   );
 }
 
 // --- Step 5: Photo
 
-function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, photoUri, nickname, fontsLoaded, initialColor, initialStyle, onColorChange, onStyleChange, onCapture, onClearPhoto, onCompositeUri, onRoutineCardUri, onSave, onBack, onClose, onCameraCapture, showCamera, onSetShowCamera, onRegisterRect, onboardingActive, onboardingKey, onOnboardingNext, onOnboardingJump, userId, visibility, onVisibilityChange }: {
+function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, photoUri, nickname, fontsLoaded, initialColor, initialStyle, onColorChange, onStyleChange, onCapture, onClearPhoto, onCompositeUri, onRoutineCardUri, onSave, onBack, onClose, onCameraCapture, showCamera, onSetShowCamera, onRegisterRect, onboardingActive, onboardingKey, onOnboardingNext, onOnboardingJump, userId, visibility, onVisibilityChange, infoParts, hiddenFields, infoSettings }: {
   gym: GymWithMachines;
   exercises: ExerciseInfo[];
   selectedMuscles: string[];
@@ -3410,10 +3484,16 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
   userId?: string;
   visibility: FeedVisibility;
   onVisibilityChange: (v: FeedVisibility) => void;
+  /** 2026-12-22: 인증샷 '표시할 정보' 줄 글자 + 설정 UI */
+  infoParts?: OunwanInfoPart[];
+  hiddenFields?: string[];
+  infoSettings?: React.ReactNode;
 }) {
   const [textColor,     setTextColor]     = useState(initialColor);
   const [saveSuccess,   setSaveSuccess]   = useState(false);
   const [overlayStyle,  setOverlayStyle]  = useState<OverlayStyle>(initialStyle);
+  const [editTab,       setEditTab]       = useState<PhotoEditTab>('style');
+  const activeTab: PhotoEditTab = onboardingActive ? 'style' : editTab;   // 첫 안내 중엔 스타일 탭 고정
   const addPhotoRef     = useRef<View>(null);
 
   // 기본 배경(사진 없음)에서는 배경과 같은 색 글씨를 쓸 수 없다 → 사진을 지웠을 때 그 색이면 흰색으로
@@ -3803,11 +3883,27 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
 
   // 스타일별 오버레이(닉네임/부위/통계 텍스트 등) — 사진 위 미리보기와
   // 사진 없는 "오버레이만" 캡처 뷰 양쪽에서 동일하게 재사용한다.
+  // 2026-12-22: 레이아웃 위에 '표시할 정보' 줄을 얹는다 (photo/OunwanInfoLine — 위치는 레이아웃별 표)
   function renderStyleOverlay() {
+    return (
+      <>
+        {renderStyleOverlayBase()}
+        <OunwanInfoLine
+          parts={infoParts ?? []}
+          layout={getLayoutType(overlayStyle)}
+          tc={tc}
+          fontFamily={getFontSet(overlayStyle).nickname}
+        />
+      </>
+    );
+  }
+
+  function renderStyleOverlayBase() {
     const fs = getFontSet(overlayStyle);
     const layout = getLayoutType(overlayStyle);
 
-    const commonProps = {
+    // 2026-12-25: '표시할 정보'에서 끈 항목은 비워서 넘긴다
+    const commonProps = applyOverlayFields({
       exercises,
       logs,
       nickname: displayName,
@@ -3816,22 +3912,12 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
       tc,
       photoW: PHOTO_W,
       photoH,
-    };
+    }, hiddenFields, layout);
 
     // 유형 A: ClassicOverlay
     if (layout === 'a') {
       return (
-        <ClassicOverlay
-          exercises={exercises}
-          logs={logs}
-          nickname={displayName}
-          timestamp={timestamp}
-          muscleLabel={muscleLabel}
-          tc={tc}
-          photoW={PHOTO_W}
-          photoH={photoH}
-          fontSet={fs}
-        />
+        <ClassicOverlay {...commonProps} fontSet={fs} />
       );
     }
 
@@ -3848,51 +3934,21 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
     // 유형 D: GridOverlayD
     if (layout === 'd') {
       return (
-        <GridOverlayD
-          exercises={exercises}
-          logs={logs}
-          nickname={displayName}
-          timestamp={timestamp}
-          muscleLabel={muscleLabel}
-          tc={tc}
-          photoW={PHOTO_W}
-          photoH={photoH}
-          fontSet={fs}
-        />
+        <GridOverlayD {...commonProps} fontSet={fs} />
       );
     }
 
     // 유형 C: GridOverlayC
     if (layout === 'c') {
       return (
-        <GridOverlayC
-          exercises={exercises}
-          logs={logs}
-          nickname={displayName}
-          timestamp={timestamp}
-          muscleLabel={muscleLabel}
-          tc={tc}
-          photoW={PHOTO_W}
-          photoH={photoH}
-          fontSet={fs}
-        />
+        <GridOverlayC {...commonProps} fontSet={fs} />
       );
     }
 
     // 유형 E: GridOverlayE (모서리 각짐 + 테두리선 없음 — 아래 테두리 렌더링에서 별도 처리)
     if (layout === 'e') {
       return (
-        <GridOverlayE
-          exercises={exercises}
-          logs={logs}
-          nickname={displayName}
-          timestamp={timestamp}
-          muscleLabel={muscleLabel}
-          tc={tc}
-          photoW={PHOTO_W}
-          photoH={photoH}
-          fontSet={fs}
-        />
+        <GridOverlayE {...commonProps} fontSet={fs} />
       );
     }
 
@@ -3944,6 +4000,8 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
         contentContainerStyle={s.listPad}
         onScroll={e => { photoScrollYRef.current = e.nativeEvent.contentOffset.y; }}
         scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         {/* 2026-11-02: 사진이 없어도 아래 미리보기가 기본 배경으로 항상 보인다 (예전 '탭하여 사진 찍기' 칸 제거) */}
 
@@ -3957,6 +4015,8 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
             textColor={textColor}
             muscleLabel={muscleLabel}
             overlayStyle={overlayStyle}
+            infoParts={infoParts}
+            hiddenFields={hiddenFields}
             onCaptureDone={(uri) => {
               onSetShowCamera(false);
               onCameraCapture(uri);
@@ -4298,8 +4358,13 @@ function WorkoutPhotoStep({ gym, exercises, selectedMuscles, logs, photoTaken, p
           </View>
         )}
 
-        {/* 텍스트 색상 + 레이아웃 스타일: 카메라 활성 중 또는 사진 찍힌 후 모두 표시 */}
-        {(
+        {/* 2026-12-25: 사진 바로 아래 '스타일 / 표시할 정보' 탭 — 사진을 보면서 고칠 수 있게 같은 자리에서 전환 */}
+        <PhotoEditTabs value={activeTab} onChange={setEditTab} />
+
+        {activeTab === 'info' && infoSettings}
+
+        {/* 텍스트 색상 + 레이아웃 스타일 */}
+        {activeTab === 'style' && (
           <>
           {/* 2026-09-04: 레이아웃/폰트/색상 — 각각 독립된 세로 스크롤 휠 피커 3개를
               한 줄에 나란히 배치. 예전엔 폰트세트×레이아웃 조합 15개를 한 줄
@@ -5064,6 +5129,15 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
   const [routineReadOnly,     setRoutineReadOnly]     = useState(false);
   const [routineExtraInfo,    setRoutineExtraInfo]    = useState<MachineExtraInfo | undefined>(undefined);
   const [sessions,            setSessions]            = React.useState<WorkoutLog[]>([]);
+  // 2026-12-22: 오운완 '표시할 정보'
+  const [infoPrefs,           setInfoPrefs]           = useState<OunwanInfoPrefs>(DEFAULT_PREFS);
+  const [weightText,          setWeightText]          = useState('');
+  const [heightText,          setHeightText]          = useState('');
+  const [splitCfgForStreak,   setSplitCfgForStreak]   = useState<UserSplitConfig | null>(null);
+  const infoLoadedRef = useRef(false);
+  const [infoLoaded, setInfoLoaded] = useState(false);
+  const [lastBody,   setLastBody]   = useState<{ weightKg?: number; heightCm?: number }>({});
+  const bodyTouchedRef = useRef(false);
   // 2026-11-24: 헬스장 선택 화면의 '지난 운동' 한 줄용 (홈에서 이동)
   const [todayTarget,         setTodayTarget]         = React.useState<string | null>(null);
   const [summarySession,      setSummarySession]      = React.useState<WorkoutLog | null>(null);
@@ -5074,6 +5148,8 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
   // 프리필(마지막 사용 무게/횟수)을 적용할 수 있다 (2026-09-03: 빈 화면 시작으로 변경하며 추가).
   const [prefillInfo, setPrefillInfo] = useState<Record<string, { date: string; weight: number; reps: number } | null>>({});
   const [dbFreeWeights,       setDbFreeWeights]       = useState<typeof FREE_WEIGHTS>([]);
+  // 2026-12-22: 동작 id → 그 동작을 고른 케이블 머신 id
+  const [stationOf,           setStationOf]           = useState<Record<string, string>>({});
 
   React.useEffect(() => {
     if (!visible) return;
@@ -5083,6 +5159,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
         name:         m.name,
         brand:        m.brand,
         targetMuscle: m.targetMuscle,
+        equipment:    m.equipment,   // 2026-12-22: 케이블 동작 구분
       })));
     }).catch(() => {
       setDbFreeWeights(FREE_WEIGHTS);
@@ -5093,6 +5170,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     if (!visible || !user) return;
     fetchWorkoutLogs(user.id).then(async data => {
       setSessions(data);
+      setLastBody(lastBodyFromSessions(data));
       try {
         const sessionIds = data.map(s => s.id);
         const entries = await fetchWorkoutEntriesForSessions(sessionIds);
@@ -5121,6 +5199,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
       setLoggedIds(new Set());
       setLogs({});
       setNotes({});
+      setStationOf({});
       setPhotoTaken(false);
       setPhotoUri(null);
       setShowCamera(false);
@@ -5147,6 +5226,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     if (!visible || !user?.id) return;
     setSummarySession(null);
     fetchSplitConfig(user.id).then(config => {
+      setSplitCfgForStreak(config ?? null);
       setTodayTarget(config ? getTodayTarget(config.splitType, config.workoutSplit, config.splitCurrentIndex) : null);
       if (!config) return;
       if (isRestToday(config.splitType, config.workoutSplit, config.splitCurrentIndex)) {
@@ -5258,7 +5338,61 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
     setStep('log-sets');
   }
 
-  function handleSelectExercise(id: string) {
+  // ── 2026-12-22: 오운완 '표시할 정보' — 켜고 끈 선택·마지막 체중/키를 기기에 기억 ──
+  React.useEffect(() => {
+    if (!visible) return;
+    infoLoadedRef.current = false;
+    bodyTouchedRef.current = false;
+    setInfoLoaded(false);
+    setLastBody({});
+    const uid = user?.id ?? 'guest';
+    loadOunwanInfoStore(uid).then(s => {
+      setInfoPrefs(s.prefs);
+      setWeightText(s.weightKg ? String(s.weightKg) : '');
+      setHeightText(s.heightCm ? String(s.heightCm) : '');
+      infoLoadedRef.current = true;
+      setInfoLoaded(true);
+    });
+  }, [visible, user?.id]);
+
+  // 2026-12-25: 기기에 기억된 키·체중이 없으면(재설치·새 폰) 지난 운동일지에 저장된 값으로 채운다.
+  // 사용자가 직접 고치기 시작하면 건드리지 않는다.
+  React.useEffect(() => {
+    if (!visible || !infoLoaded || bodyTouchedRef.current) return;
+    if (lastBody.weightKg) setWeightText(t => t || String(lastBody.weightKg));
+    if (lastBody.heightCm) setHeightText(t => t || String(lastBody.heightCm));
+  }, [visible, infoLoaded, lastBody]);
+
+  React.useEffect(() => {
+    if (!visible || !infoLoadedRef.current) return;
+    saveOunwanInfoStore(user?.id ?? 'guest', {
+      prefs: infoPrefs,
+      weightKg: parseBody(weightText, 20, 300),
+      heightCm: parseBody(heightText, 100, 250),
+    });
+  }, [infoPrefs, weightText, heightText, visible, user?.id]);
+
+  const ounwanStreak = useMemo(() => computeOunwanStreak(sessions, splitCfgForStreak), [sessions, splitCfgForStreak]);
+  // 인증샷에 실제로 보일 값 (켠 항목만)
+  const overlayInfo: OunwanInfo = useMemo(() => {
+    const info: OunwanInfo = {};
+    if (infoPrefs.streak && ounwanStreak >= 2) info.streak = ounwanStreak;
+    if (infoPrefs.gym && gym?.name) info.gymName = gym.name;
+    if (infoPrefs.body) {
+      const w = parseBody(weightText, 20, 300);
+      const h = parseBody(heightText, 100, 250);
+      if (w) info.weightKg = w;
+      if (h) info.heightCm = h;
+    }
+    if (infoPrefs.hidden.length > 0) info.hidden = infoPrefs.hidden;
+    return info;
+  }, [infoPrefs, ounwanStreak, gym?.name, weightText, heightText]);
+  const infoParts = buildInfoParts(overlayInfo);
+  const hasOverlayInfo = Object.keys(overlayInfo).length > 0;
+
+  function handleSelectExercise(id: string, opts?: { stationId?: string }) {
+    // 2026-12-22: 케이블 머신에서 고른 동작이면 어느 케이블 머신인지 기억 (저장 때 station_id)
+    if (opts?.stationId) setStationOf(prev => ({ ...prev, [id]: opts.stationId! }));
     if (loggedIds.size === 0) trackFunnelStage('flow_machine', { machine_id: id });
     // id = 순수 machineId
     const existing = slotKeysForMachine(id);
@@ -5626,6 +5760,10 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             date:             nowIso,
             overlayTextColor: selectedColor,
             targetMuscles:    sessionMuscleList,
+            // 2026-12-22: 인증샷 '표시할 정보' (켠 항목만) + 입력한 체중·키
+            ...(overlayInfo.weightKg ? { bodyWeight: overlayInfo.weightKg } : {}),
+            ...(overlayInfo.heightCm ? { heightCm: overlayInfo.heightCm } : {}),
+            ...(hasOverlayInfo ? { overlayInfo } : {}),
           });
 
           // 2026-10-07 (저장 지연 개선, 2/2): 운동(entry)마다, 세트(set)마다
@@ -5647,6 +5785,7 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
               order:        i,
               // 2026-12-02: 머신별 노트도 저장 (다음 운동 때 '지난 기록'에 표시)
               ...(notes[ex.id]?.trim() ? { note: notes[ex.id].trim() } : {}),
+              ...(stationOf[mid] ? { stationId: stationOf[mid] } : {}),
             };
           }));
 
@@ -5684,6 +5823,9 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
       overlayTextColor: selectedColor,
       overlayStyle:     overlayStyle,
       targetMuscles:    sessionMuscles,
+      ...(overlayInfo.weightKg ? { bodyWeight: overlayInfo.weightKg } : {}),
+      ...(overlayInfo.heightCm ? { heightCm: overlayInfo.heightCm } : {}),
+      ...(hasOverlayInfo ? { overlayInfo } : {}),
       machines:         selectedExercises.map(ex => {
         const exSets = logs[ex.id] ?? [];
         const maxSet = exSets.reduce<{ weight: number; reps: number } | null>(
@@ -6020,6 +6162,21 @@ export default function PostWorkoutLogModal({ visible, onClose }: PostWorkoutLog
             userId={user?.id}
             visibility={feedVisibility}
             onVisibilityChange={setFeedVisibility}
+            infoParts={infoParts}
+            hiddenFields={infoPrefs.hidden}
+            infoSettings={
+              <OunwanInfoSettings
+                prefs={infoPrefs}
+                layout={getLayoutType(overlayStyle)}
+                streak={ounwanStreak}
+                gymName={gym?.name ?? ''}
+                weightText={weightText}
+                heightText={heightText}
+                onPrefs={setInfoPrefs}
+                onWeightText={(t) => { bodyTouchedRef.current = true; setWeightText(t); }}
+                onHeightText={(t) => { bodyTouchedRef.current = true; setHeightText(t); }}
+              />
+            }
           />
         );
       case 'done':

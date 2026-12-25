@@ -48,11 +48,13 @@ type MachineRow = {
   image_url:     string | null;
   blurhash:      string | null;
   line:          string | null;
+  equipment?:    string | null;   // 2026-12-22
+  smith_ok?:     boolean | null;  // 2026-12-23
 };
 
 // 모든 조회 함수가 공유하는 select 컬럼 목록 — 어드민 수정 화면이 기존 값을
 // 그대로 불러와 편집하려면 display_name까지 항상 함께 조회돼야 한다.
-const MACHINE_SELECT_COLUMNS = 'id, name, display_name, brand, target_muscle, category, exercise_kind, image_url, blurhash, line';
+const MACHINE_SELECT_COLUMNS = 'id, name, display_name, brand, target_muscle, category, exercise_kind, image_url, blurhash, line, equipment, smith_ok';
 
 // PostgREST(Supabase)는 한 번의 조회당 반환 행 수에 상한이 있어서, 테이블이
 // 이 상한을 넘기면 뒤쪽 행이 응답에서 조용히 잘려나간다(에러 없이 누락됨).
@@ -113,6 +115,8 @@ function rowToMachine(row: MachineRow): Machine {
     imageUrl:     row.image_url ?? undefined,
     blurhash:     row.blurhash ?? undefined,
     line:         row.line ?? undefined,
+    equipment:    (row.equipment ?? undefined) as Machine['equipment'],
+    smithOk:      row.smith_ok ?? undefined,
     // machines 테이블엔 별도 is_custom 컬럼이 없어서 brand로 판별한다 — 노브랜드
     // 카탈로그는 항상 brand='NONE'으로 시딩되는 규칙(src/data/customMachines.ts).
     isCustom:     row.brand === 'NONE',
@@ -319,8 +323,12 @@ export interface NewMachineInput {
   category:     string;
   /** 제품 라인명(선택). 값이 있을 때만 MachineCard에 뱃지로 표시된다. */
   line?:         string;
-  /** 'machine' | 'freeweight'. 생략하면 'machine'. */
+  /** 'machine' | 'freeweight' | 'cable' | 'smith'. 생략하면 'machine'. */
   exerciseKind?: ExerciseKind;
+  /** 2026-12-22: 프리웨이트일 때 도구 (cable/barbell/dumbbell/lever/other) */
+  equipment?:    string;
+  /** 2026-12-23: 스미스 머신에서 할 수 있는 동작 (프리웨이트만) */
+  smithOk?:      boolean;
   /**
    * 이미 800×800 흰 배경 정사각형으로 합성된 로컬 이미지 경로(선택).
    * 전달하면 생성된 id로 webp 변환·업로드까지 이 함수 안에서 처리한다
@@ -362,6 +370,8 @@ export async function insertMachine(
       category:      input.category,
       line:          input.line?.trim() || null,
       exercise_kind: input.exerciseKind ?? 'machine',
+      equipment:     (input.exerciseKind === 'freeweight' ? input.equipment : null) ?? null,
+      smith_ok:      input.exerciseKind === 'freeweight' ? !!input.smithOk : false,
       image_url:     imageUrl ?? null,
       // blurhash를 여기서 같이 채우면 DB 트리거(AFTER INSERT WHEN blurhash is
       // null)가 이 행에는 발동하지 않는다 — SQL 벌크 insert 등 이 함수를 거치지
@@ -390,6 +400,10 @@ export interface MachineUpdateInput {
   category:      string;
   line?:         string;
   exerciseKind:  ExerciseKind;
+  /** 2026-12-22: 프리웨이트일 때 도구 */
+  equipment?:    string;
+  /** 2026-12-23: 스미스 머신에서 할 수 있는 동작 (프리웨이트만) */
+  smithOk?:      boolean;
   /**
    * 새 이미지로 교체할 때만 전달한다(선택). 이미 800×800 흰 배경 정사각형으로
    * 합성된 로컬 이미지 경로 — 전달하지 않으면 기존 image_url을 그대로 둔다.
@@ -413,6 +427,8 @@ export async function updateMachine(
     category:      input.category,
     line:          input.line?.trim() || null,
     exercise_kind: input.exerciseKind,
+    equipment:     input.exerciseKind === 'freeweight' ? (input.equipment ?? null) : null,
+    smith_ok:      input.exerciseKind === 'freeweight' ? !!input.smithOk : false,
   };
 
   if (input.squareImageLocalUri) {

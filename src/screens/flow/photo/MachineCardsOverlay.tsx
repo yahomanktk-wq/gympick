@@ -93,7 +93,7 @@ export default function MachineCardsOverlay({
           <Text style={{ fontSize: 10, fontWeight: bold('900'), color: tc, letterSpacing: 0.3, fontFamily: fontSet.nickname, ...androidFauxBold(tc) }} numberOfLines={1}>
             {nickname}
           </Text>
-          <Text style={{ fontSize: 10, color: tc, opacity: 0.6, marginHorizontal: 5, fontFamily: fontSet.nickname }}>|</Text>
+          {!!nickname && !!timestamp && <Text style={{ fontSize: 10, color: tc, opacity: 0.6, marginHorizontal: 5, fontFamily: fontSet.nickname }}>|</Text>}
           <Text style={{ fontSize: 9, fontWeight: bold('600'), color: tc, opacity: 0.85, fontFamily: fontSet.nickname, ...androidFauxBold(tc) }} numberOfLines={1}>
             {timestamp}
           </Text>
@@ -109,14 +109,14 @@ export default function MachineCardsOverlay({
 
       {/* 하단: 타겟 부위 + 머신카드 (아래 기준 배치라 줄이 늘면 위로 올라간다) */}
       <View style={{ position: 'absolute', left: PAD, right: PAD, bottom: PAD }}>
-        <Text
+        {!!pureLabel && <Text
           style={{ fontSize: 32, color: tc, fontFamily: fontSet.muscle, letterSpacing: -1, marginBottom: 10, textAlign: 'center' }}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.5}
         >
           {pureLabel}
-        </Text>
+        </Text>}
 
         {shown.length > 0 && (
           <View style={{ height: cardH }}>

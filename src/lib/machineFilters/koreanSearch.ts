@@ -154,6 +154,11 @@ const WORD_KO: Record<string, string> = {
   shrug: '슈러그', deadlift: '데드리프트', lunge: '런지', donkey: '동키', hamstring: '햄스트링',
   quad: '쿼드', arm: '암', elbow: '엘보', wrist: '리스트', neck: '넥', reverse: '리버스',
   converging: '컨버징', diverging: '다이버징', mid: '미드', middle: '미들', upper: '어퍼',
+  // 2026-12-23: 스미스(바벨) 동작
+  barbell: '바벨', bent: '벤트', over: '오버', pendlay: '펜들레이', romanian: '루마니안', sumo: '스모',
+  good: '굿', morning: '모닝', upright: '업라이트', close: '클로즈', grip: '그립', narrow: '내로우',
+  stance: '스탠스', full: '풀', straight: '스트레이트', military: '밀리터리', behind: '비하인드',
+  head: '헤드', bar: '바',
 };
 
 export function normalizeSearch(s: string): string {

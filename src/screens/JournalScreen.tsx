@@ -52,6 +52,10 @@ import PostWorkoutLogModal, {
   type OverlayStyle, type SetEntry, type ExerciseInfo,
 } from './flow/PostWorkoutLogModal';
 import FckingOverlay from './flow/photo/FckingOverlay';
+// 2026-12-22: 인증샷에 표시했던 정보 줄도 '오버레이만 저장'에서 똑같이 다시 그린다
+import OunwanInfoLine from './flow/photo/OunwanInfoLine';
+import { buildInfoParts } from '../lib/ounwanInfo';
+import { applyOverlayFields } from '../lib/overlayFields';
 import MachineDetailModal from './flow/MachineDetailModal';
 import WorkoutLogSummaryModal from './flow/WorkoutLogSummaryModal';
 import SessionStaffFeedback from '../components/journal/SessionStaffFeedback';
@@ -659,7 +663,7 @@ function SessionDetailModal({
     const dateLabel = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}(${ENG_DAYS[d.getDay()]})`;
     const timestamp = `${dateLabel}_${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-    const commonProps = {
+    const commonProps = applyOverlayFields({
       exercises,
       logs,
       nickname: nickname ?? 'gympick_user',
@@ -668,18 +672,26 @@ function SessionDetailModal({
       tc: session.overlayTextColor ?? '#ffffff',
       photoW: DET_PHOTO_W,
       photoH: DET_PHOTO_H,
-    };
+    }, session.overlayInfo?.hidden, layout);
 
-    if (layout === 'a') return <ClassicOverlay {...commonProps} fontSet={fs} />;
-    if (layout === 'b') return <LeftColOverlayB {...commonProps} fontSet={fs} />;
-    if (layout === 'd') return <GridOverlayD {...commonProps} fontSet={fs} />;
-    if (layout === 'c') return <GridOverlayC {...commonProps} fontSet={fs} />;
-    if (layout === 'e') return <GridOverlayE {...commonProps} fontSet={fs} />;
-    if (layout === 'f') return <PosterOverlay {...commonProps} fontSet={fs} />;
-    if (layout === 'g') return <RosterOverlay {...commonProps} fontSet={fs} />;
-    if (layout === 'h') return <CardsOverlayH {...commonProps} fontSet={fs} />;
-    if (layout === 'i') return <FckingOverlay {...commonProps} fontSet={fs} />;
-    return null;
+    const base =
+      layout === 'a' ? <ClassicOverlay {...commonProps} fontSet={fs} /> :
+      layout === 'b' ? <LeftColOverlayB {...commonProps} fontSet={fs} /> :
+      layout === 'd' ? <GridOverlayD {...commonProps} fontSet={fs} /> :
+      layout === 'c' ? <GridOverlayC {...commonProps} fontSet={fs} /> :
+      layout === 'e' ? <GridOverlayE {...commonProps} fontSet={fs} /> :
+      layout === 'f' ? <PosterOverlay {...commonProps} fontSet={fs} /> :
+      layout === 'g' ? <RosterOverlay {...commonProps} fontSet={fs} /> :
+      layout === 'h' ? <CardsOverlayH {...commonProps} fontSet={fs} /> :
+      layout === 'i' ? <FckingOverlay {...commonProps} fontSet={fs} /> :
+      null;
+    if (!base) return null;
+    return (
+      <>
+        {base}
+        <OunwanInfoLine parts={buildInfoParts(session.overlayInfo)} layout={layout} tc={commonProps.tc} fontFamily={fs.nickname} />
+      </>
+    );
   }
 
   async function handleSaveLayoutOnly(session: WorkoutLog) {

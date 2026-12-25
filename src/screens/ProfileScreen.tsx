@@ -55,6 +55,7 @@ import WorkoutSplitSetupScreen from './flow/WorkoutSplitSetupScreen';
 import TermsConsentScreen from './auth/TermsConsentScreen';
 import * as Haptics from 'expo-haptics';
 import Constants from 'expo-constants';
+import AttendanceHeatmap from '../components/charts/AttendanceHeatmap';
 
 // --- Types
 
@@ -600,6 +601,8 @@ export default function ProfileScreen() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showManagerReq,    setShowManagerReq]    = useState(false);
   const [profileStats,      setProfileStats]      = useState({ workoutCount: 0, prCount: 0, streak: 0, volume: 0 });
+  // 2026-12-22: 운동 출석 잔디용 운동 날짜
+  const [workoutDates,      setWorkoutDates]      = useState<string[]>([]);
   const [splitConfig,       setSplitConfig]       = useState<any>(null);
   const [splitConfigLoaded, setSplitConfigLoaded] = useState(false);
   const [showNicknameEdit,  setShowNicknameEdit]  = useState(false);
@@ -704,6 +707,7 @@ export default function ProfileScreen() {
         const { fetchWorkoutLogs } = await import('../lib/db');
         const logs = await fetchWorkoutLogs(user.id);
         if (!logs?.length) return;
+        setWorkoutDates(logs.map(l => l.date));
         const workoutCount = logs.length;
         const volume = logs.reduce((acc, log) => {
           return acc + log.machines.reduce((a, m) => a + (m.weight ?? 0) * (m.reps ?? 0) * (m.sets ?? 1), 0);
@@ -1144,6 +1148,13 @@ export default function ProfileScreen() {
             </React.Fragment>
           ))}
         </View>
+
+        {/* ── 2026-12-22: 운동 출석 잔디 (기록이 있을 때만) ── */}
+        {workoutDates.length > 0 && (
+          <View style={styles.heatmapCard}>
+            <AttendanceHeatmap dates={workoutDates} />
+          </View>
+        )}
 
         {/* ── 2026-11-30: 운동 (운동 분할·단위·즐겨찾기·운동일지 공개 설정) ── */}
         <SectionLabel text="운동" />
@@ -1852,6 +1863,14 @@ const styles = StyleSheet.create({
   adminAlertText: { flex: 1, fontSize: 13, color: C.textSub },
 
   // --- Stats grid
+  heatmapCard: {
+    marginHorizontal: screenPad,
+    marginTop:        -12,
+    marginBottom:     24,
+    padding:          16,
+    borderRadius:     R.card,
+    backgroundColor:  C.surface,
+  },
   statsGrid: {
     flexDirection: 'row',
     marginHorizontal: screenPad,

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
 import { Modal } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme } from '@react-navigation/native';
+import { C } from './src/theme';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -27,6 +28,12 @@ import GymDetailModal from './src/screens/flow/GymDetailModal';
 import { perfStart, perfEnd } from './src/lib/perf';
 
 const Stack = createNativeStackNavigator();
+
+// 2026-12-18: 앱 시작 때 흰 화면이 잠깐 보이던 문제 — 화면이 그려지기 전 바탕을 앱 배경색(검정)으로
+const NAV_THEME = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: C.bg, card: C.bg },
+};
 initAnalytics();
 
 SplashScreen.preventAutoHideAsync();
@@ -64,7 +71,7 @@ export default function App() {
     })();
   }, []);
 
-  const [fontsLoaded] = useFonts({
+  const [fontsLoadedRaw, fontError] = useFonts({
     'KCC-Ganpan':            require('./assets/fonts/kcc_ganpan.ttf'),
     'Mat Saleh':             require('./assets/fonts/mat_saleh.ttf'),
     'Matcha Cih':            require('./assets/fonts/matcha_cih.ttf'),
@@ -94,6 +101,8 @@ export default function App() {
       }
     })()),
   });
+  // 폰트를 못 불러와도 앱은 열리게 (기본 글꼴로 표시)
+  const fontsLoaded = fontsLoadedRaw || !!fontError;
 
   useEffect(() => {
     const prepare = async () => {
@@ -115,9 +124,8 @@ export default function App() {
         await new Promise(resolve => setTimeout(resolve, 1000));
         perfEnd('App:min_splash_wait');
         setAppReady(true);
-        try {
-          await SplashScreen.hideAsync();
-        } catch {}
+        // 2026-12-18: 스플래시는 여기서 바로 숨기지 않고, 폰트까지 준비돼 첫 화면을 그릴 때 숨긴다(아래 effect).
+        // 예전엔 폰트가 늦으면 스플래시가 사라진 뒤 빈(흰) 화면이 잠깐 보였음
       }
     };
     prepare();
@@ -127,6 +135,13 @@ export default function App() {
   // 스플래시가 사라지는(아래 return null 가드를 벗어나는) 시점에 콜드스타트
   // 총 소요시간을 1회만 찍는다.
   const coldstartLogged = React.useRef(false);
+  // 2026-12-18: 앱이 실제로 그려질 준비가 다 됐을 때 스플래시를 숨긴다
+  useEffect(() => {
+    if (appReady && onboardingDone !== null && fontsLoaded) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [appReady, onboardingDone, fontsLoaded]);
+
   useEffect(() => {
     if (coldstartLogged.current) return;
     if (appReady && onboardingDone !== null && fontsLoaded) {
@@ -187,7 +202,7 @@ export default function App() {
   return (
     <AuthProvider>
       <SafeAreaProvider>
-        <NavigationContainer>
+        <NavigationContainer theme={NAV_THEME}>
           <Stack.Navigator screenOptions={{ headerShown: false, gestureEnabled: false }}>
             {!onboardingDone ? (
               <Stack.Screen name="Onboarding" component={OnboardingScreen} />

@@ -9,9 +9,10 @@ import { C, R } from '../../../theme';
 interface Props {
   value:    string;
   onChange: (v: string) => void;
+  placeholder?: string;   // 2026-12-22
 }
 
-export default function MachineSearchBar({ value, onChange }: Props) {
+export default function MachineSearchBar({ value, onChange, placeholder }: Props) {
   return (
     <View style={st.wrap}>
       <Ionicons name="search" size={16} color={C.textSub} />
@@ -19,7 +20,7 @@ export default function MachineSearchBar({ value, onChange }: Props) {
         style={st.input}
         value={value}
         onChangeText={onChange}
-        placeholder="머신·브랜드 검색 (예: 체스트프레스, 해머)"
+        placeholder={placeholder ?? "머신·브랜드 검색 (예: 체스트프레스, 해머)"}
         placeholderTextColor={C.textSub}
         returnKeyType="search"
         autoCorrect={false}

@@ -25,22 +25,12 @@ import {
   calcTopMachines,
   calcMonthlySummary,
 } from '../lib/workoutAnalyticsUtils';
-import SimpleBarChart from '../components/SimpleBarChart';
 import SimpleLineChart from '../components/SimpleLineChart';
+// 2026-12-22: 주간 볼륨·부위 비중은 react-native-chart-kit/v2 차트로 교체
+import WeeklyVolumeBar from '../components/charts/WeeklyVolumeBar';
+import MuscleDonut from '../components/charts/MuscleDonut';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-
-const MUSCLE_FG: Record<string, string> = {
-  Chest:          '#5ba4ff',
-  Back:           '#a78bfa',
-  Leg:           '#fb923c',
-  Shoulder:      '#ffd166',
-  Arms:           '#06d6a0',
-  Core:           '#06d6a0',
-  'Full Body':    '#a8dadc',
-  'Hip (Glutes)': '#ff9ecd',
-  Glutes:         '#ff9ecd',
-};
 
 const RANK_EMOJIS = ['🥇', '🥈', '🥉'];
 
@@ -184,17 +174,6 @@ export default function WorkoutAnalyticsScreen() {
     [logs, effectiveMachineId],
   );
 
-  // Convert volume chart data to tonnes
-  const volumeChartData = weeklyVolume.map(w => ({
-    label: w.weekLabel,
-    value: parseFloat((w.volume / 1000).toFixed(2)),
-  }));
-
-  const muscleChartData = muscleFrequency.map(m => ({
-    label: m.muscle.slice(0, 5),
-    value: m.count,
-  }));
-
   const machineLineData = machineWeightHistory.map(h => ({
     label: h.dateLabel,
     value: h.maxWeight,
@@ -226,16 +205,11 @@ export default function WorkoutAnalyticsScreen() {
         {/* ── ② Weekly volume ── */}
         <SectionCard title="주간 볼륨 추이">
           {loading ? (
-            <SkeletonBlock />
+            <SkeletonBlock height={170} />
           ) : (
-            <SimpleBarChart
-              data={volumeChartData}
-              color={C.accent}
-              height={140}
-              unit="t"
-              emptyMessage={
-                '아직 데이터가 부족해요.\n7일 이상 운동을 기록하면 그래프가 표시돼요.'
-              }
+            <WeeklyVolumeBar
+              data={weeklyVolume}
+              emptyMessage={'아직 데이터가 부족해요.\n7일 이상 운동을 기록하면 그래프가 표시돼요.'}
             />
           )}
         </SectionCard>
@@ -278,15 +252,9 @@ export default function WorkoutAnalyticsScreen() {
         {/* ── ④ Muscle frequency ── */}
         <SectionCard title="부위별 운동 비중">
           {loading ? (
-            <SkeletonBlock />
+            <SkeletonBlock height={230} />
           ) : (
-            <SimpleBarChart
-              data={muscleChartData}
-              color={C.accent}
-              height={140}
-              unit="회"
-              emptyMessage="운동 기록이 없어요."
-            />
+            <MuscleDonut data={muscleFrequency} emptyMessage="운동 기록이 없어요." />
           )}
         </SectionCard>
 

@@ -13,6 +13,8 @@ import * as Haptics from 'expo-haptics';
  * 2026-09-15: 화면에 보이는(위/가운데/아래 3줄) 이전값·다음값을 탭해도
  * 그 항목이 가운데로 스크롤되며 선택되도록 개선 — 기존엔 직접 스크롤해서
  * 원하는 값을 가운데로 옮겨와야만 선택이 가능했음.
+ * 2026-12-25: 처음 열릴 때 선택된 항목이 가운데에 오지 않던 문제 수정 — 내용이
+ * 그려지기 전에 스크롤을 요청해 무시되고 맨 위에 머물렀음. 내용 크기가 잡힐 때 다시 맞춘다.
  */
 
 export interface WheelPickerItem<T extends string | number> {
@@ -46,6 +48,12 @@ export default function VerticalWheelPicker<T extends string | number>({
     scrollRef.current?.scrollTo({ y: selectedIndex * itemHeight, animated: false });
     lastTickIndexRef.current = selectedIndex;
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIndex, itemHeight]);
+
+  // 내용이 실제로 그려진 뒤(또는 항목 수가 바뀐 뒤) 선택된 항목을 가운데로
+  const handleContentSizeChange = useCallback(() => {
+    lastTickIndexRef.current = selectedIndex;
+    scrollRef.current?.scrollTo({ y: selectedIndex * itemHeight, animated: false });
   }, [selectedIndex, itemHeight]);
 
   const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -83,6 +91,7 @@ export default function VerticalWheelPicker<T extends string | number>({
         snapToInterval={itemHeight}
         decelerationRate="fast"
         contentContainerStyle={{ paddingVertical: itemHeight, alignItems: 'center' }}
+        onContentSizeChange={handleContentSizeChange}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         onMomentumScrollEnd={settle}

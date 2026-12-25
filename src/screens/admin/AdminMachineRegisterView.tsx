@@ -28,6 +28,19 @@ const TARGET_MUSCLES = ['Chest', 'Back', 'Leg', 'Shoulder', 'Arms', 'Glutes', 'O
 const EXERCISE_KINDS: { value: ExerciseKind; label: string }[] = [
   { value: 'machine',    label: '머신' },
   { value: 'freeweight', label: '프리웨이트' },
+  // 2026-12-22: 케이블 머신 — 운동일지에서 누르면 케이블 동작(도구=케이블인 프리웨이트)을 고른다
+  { value: 'cable',      label: '케이블 머신' },
+  // 2026-12-23: 스미스 머신 — 운동일지에서 누르면 스미스로 할 수 있는 동작(smith_ok)을 고른다
+  { value: 'smith',      label: '스미스 머신' },
+];
+
+// 2026-12-22: 프리웨이트 동작의 도구 (machines.equipment)
+const EQUIPMENTS: { value: string; label: string }[] = [
+  { value: 'cable',    label: '케이블' },
+  { value: 'barbell',  label: '바벨' },
+  { value: 'dumbbell', label: '덤벨' },
+  { value: 'lever',    label: '레버' },
+  { value: 'other',    label: '기타' },
 ];
 
 // 이미지 미리보기/합성 박스의 화면상 크기(dp). 실제 캡처 픽셀 크기는
@@ -60,6 +73,8 @@ export default function AdminMachineRegisterView({ machines, onRegistered }: Pro
   const [category,     setCategory]     = useState<string | null>(null);
   const [line,         setLine]         = useState('');
   const [exerciseKind, setExerciseKind] = useState<ExerciseKind>('machine');
+  const [equipment,    setEquipment]    = useState<string>('other');
+  const [smithOk,      setSmithOk]      = useState(false);   // 2026-12-23
   const [imageUri,     setImageUri]     = useState<string | null>(null); // 새로 고른 로컬 이미지(교체용)
   const [submitting,   setSubmitting]   = useState(false);
 
@@ -121,6 +136,8 @@ export default function AdminMachineRegisterView({ machines, onRegistered }: Pro
     setCategory(null);
     setLine('');
     setExerciseKind('machine');
+    setEquipment('other');
+    setSmithOk(false);
     setImageUri(null);
   }
 
@@ -141,6 +158,8 @@ export default function AdminMachineRegisterView({ machines, onRegistered }: Pro
     setCategory(m.category);
     setLine(m.line ?? '');
     setExerciseKind(m.exerciseKind ?? 'machine');
+    setEquipment(m.equipment ?? 'other');
+    setSmithOk(!!m.smithOk);
     setImageUri(null); // 새로 고른 이미지 없음 — 기존 이미지는 미리보기에서 별도로 보여줌
   }
 
@@ -209,6 +228,8 @@ export default function AdminMachineRegisterView({ machines, onRegistered }: Pro
       category,
       line: line.trim() || undefined,
       exerciseKind,
+      equipment: exerciseKind === 'freeweight' ? equipment : undefined,
+      smithOk:   exerciseKind === 'freeweight' ? smithOk : false,
       squareImageLocalUri,
     });
 
@@ -233,6 +254,8 @@ export default function AdminMachineRegisterView({ machines, onRegistered }: Pro
       category,
       line: line.trim() || undefined,
       exerciseKind,
+      equipment: exerciseKind === 'freeweight' ? equipment : undefined,
+      smithOk:   exerciseKind === 'freeweight' ? smithOk : false,
       squareImageLocalUri,
     });
 
@@ -463,6 +486,46 @@ export default function AdminMachineRegisterView({ machines, onRegistered }: Pro
               </TouchableOpacity>
             ))}
           </View>
+          {exerciseKind === 'cable' && (
+            <Text style={styles.helperText}>운동일지에서 이 머신을 누르면 케이블 동작을 고르는 화면이 열려요</Text>
+          )}
+          {exerciseKind === 'smith' && (
+            <Text style={styles.helperText}>운동일지에서 이 머신을 누르면 스미스 동작(아래 '스미스 머신에서도 가능'을 켠 프리웨이트)을 고르는 화면이 열려요</Text>
+          )}
+
+          {/* 2026-12-22: 프리웨이트 도구 */}
+          {exerciseKind === 'freeweight' && (
+            <>
+              <Text style={styles.label}>도구</Text>
+              <View style={styles.chipWrap}>
+                {EQUIPMENTS.map(e => (
+                  <TouchableOpacity
+                    key={e.value}
+                    style={[styles.chip, equipment === e.value && styles.chipActive]}
+                    onPress={() => setEquipment(e.value)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.chipText, equipment === e.value && styles.chipTextActive]}>{e.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={styles.helperText}>케이블로 고르면 케이블 머신의 동작 목록에 자동으로 나와요</Text>
+
+              {/* 2026-12-23: 스미스 머신 동작 목록에 넣을지 */}
+              <View style={styles.chipWrap}>
+                <TouchableOpacity
+                  style={[styles.chip, smithOk && styles.chipActive]}
+                  onPress={() => setSmithOk(v => !v)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.chipText, smithOk && styles.chipTextActive]}>
+                    {smithOk ? '✓ ' : ''}스미스 머신에서도 가능
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.helperText}>켜면 스미스 머신의 동작 목록에 자동으로 나와요</Text>
+            </>
+          )}
 
           {/* 이미지 */}
           <Text style={styles.label}>머신 이미지 (선택)</Text>

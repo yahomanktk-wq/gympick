@@ -53,6 +53,8 @@ type SessionRow = {
   notes:              string | null;
   overlay_text_color: string | null;
   target_muscles:     string[] | null;
+  height_cm?:         number | null;   // 2026-12-22
+  overlay_info?:      any | null;      // 2026-12-22
 };
 
 type EntryRow = {
@@ -101,6 +103,8 @@ function rowToSession(r: SessionRow): WorkoutSession {
     notes:            r.notes ?? undefined,
     overlayTextColor: r.overlay_text_color ?? undefined,
     targetMuscles:    r.target_muscles ?? undefined,
+    heightCm:         r.height_cm ?? undefined,
+    overlayInfo:      r.overlay_info ?? undefined,
   };
 }
 
@@ -151,7 +155,7 @@ export async function fetchWorkoutSessions(userId: string): Promise<WorkoutSessi
   // 1,000행 상한 대응 — 페이지 단위로 끝까지 받는다
   const { data, error } = await fetchAllEq<SessionRow>(
     'workout_sessions',
-    'id, user_id, gym_id, date, body_weight, notes, overlay_text_color, target_muscles',
+    'id, user_id, gym_id, date, body_weight, notes, overlay_text_color, target_muscles, height_cm, overlay_info',
     'user_id',
     userId,
     [{ column: 'date', ascending: false }],
@@ -168,7 +172,7 @@ export async function fetchWorkoutSessions(userId: string): Promise<WorkoutSessi
 export async function fetchWorkoutSession(id: string): Promise<WorkoutSession | undefined> {
   const { data, error } = await supabase
     .from('workout_sessions')
-    .select('id, user_id, gym_id, date, body_weight, notes, overlay_text_color, target_muscles')
+    .select('id, user_id, gym_id, date, body_weight, notes, overlay_text_color, target_muscles, height_cm, overlay_info')
     .eq('id', id)
     .single();
 
@@ -461,6 +465,8 @@ async function fetchWorkoutLogsUncached(userId: string): Promise<WorkoutLog[]> {
         overlayTextColor: session.overlayTextColor ?? '#ffffff',
         overlayStyle:     photoMap.get(session.id)?.overlayStyle,
         targetMuscles:    sessionMuscles,
+        heightCm:         session.heightCm,
+        overlayInfo:      session.overlayInfo,
       };
     });
     const assembledIds = new Set(assembled.map(s => s.id));
@@ -489,6 +495,8 @@ export async function insertWorkoutSession(
       notes:              session.notes ?? null,
       overlay_text_color: session.overlayTextColor ?? '#ffffff',
       target_muscles:     session.targetMuscles ?? null,
+      ...(session.heightCm ? { height_cm: session.heightCm } : {}),
+      ...(session.overlayInfo ? { overlay_info: session.overlayInfo } : {}),
     })
     .select()
     .single();
@@ -513,6 +521,7 @@ export async function insertWorkoutEntry(
       target_muscle: entry.targetMuscle,
       sort_order:    entry.order,
       note:          entry.note?.trim() || null,
+      ...(entry.stationId ? { station_id: entry.stationId } : {}),   // 2026-12-22
     })
     .select()
     .single();
@@ -568,6 +577,7 @@ export async function insertWorkoutEntries(
       target_muscle: entry.targetMuscle,
       sort_order:    entry.order,
       note:          entry.note?.trim() || null,
+      station_id:    entry.stationId ?? null,   // 2026-12-22: 케이블 머신 id
     })))
     .select();
 

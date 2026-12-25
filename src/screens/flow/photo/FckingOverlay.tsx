@@ -134,12 +134,12 @@ export default function FckingOverlay({ exercises, logs, nickname, timestamp, mu
                       <View style={{ width: DIVIDER_W, alignSelf: 'stretch', backgroundColor: tc + '55', marginHorizontal: DIVIDER_GAP }} />
                     )}
                     <View style={{ width: COL_W }}>
-                      <Text
+                      {!!ex.brand && <Text
                         style={{ fontSize: 7, fontWeight: bold('700'), color: tc, opacity: 0.75, letterSpacing: 0.2, fontFamily: fontSet.routine, textAlign: 'center', ...androidFauxBold(tc) }}
                         numberOfLines={1}
                       >
                         {`[${ex.brand.toUpperCase()}]`}
-                      </Text>
+                      </Text>}
                       <Text
                         style={{ fontSize: 8, fontWeight: bold('900'), color: tc, marginBottom: 2, fontFamily: fontSet.routine, textAlign: 'center', ...androidFauxBold(tc) }}
                         numberOfLines={2}

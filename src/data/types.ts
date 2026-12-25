@@ -44,7 +44,12 @@ export interface Gym {
 
 // --- machines
 
-export type ExerciseKind = 'machine' | 'freeweight';
+// 2026-12-22: 'cable' = 케이블 머신(누르면 케이블로 하는 프리웨이트 동작을 고른다)
+// 2026-12-23: 'smith' = 스미스 머신(누르면 스미스로 할 수 있는 바벨 동작을 고른다)
+export type ExerciseKind = 'machine' | 'freeweight' | 'cable' | 'smith';
+
+/** 프리웨이트 동작의 도구 (machines.equipment) */
+export type FreeWeightEquipment = 'cable' | 'barbell' | 'dumbbell' | 'lever' | 'other';
 
 export interface Machine {
   id:           string;
@@ -58,6 +63,8 @@ export interface Machine {
   imageUrl?:    string;
   blurhash?:    string;      // 이미지 로딩 중 보여줄 흐릿한 placeholder (DB 트리거가 자동 계산)
   line?:        string;      // 제품 라인명 (optional, filled in gradually by project owner)
+  equipment?:   FreeWeightEquipment; // 2026-12-22: 프리웨이트 동작의 도구 (머신은 없음)
+  smithOk?:     boolean;     // 2026-12-23: 스미스 머신에서 할 수 있는 프리웨이트 동작 (machines.smith_ok)
   isCustom?:    boolean;     // true면 노브랜드(매니저 직접등록) 범용 카탈로그 항목 — brand는 'STANDARD' 고정, 실제 제품 사진/브랜드 없음
 }
 
@@ -81,6 +88,17 @@ export interface WorkoutSession {
   notes?:            string;
   overlayTextColor?: string;
   targetMuscles?:    string[];  // 사용자가 선택한 타겟 부위 (경로 2)
+  heightCm?:         number;    // 2026-12-22: 키 (선택)
+  overlayInfo?:      OunwanOverlayInfo; // 2026-12-22: 인증샷에 표시한 정보 (켠 항목만)
+}
+
+/** 2026-12-22: 오운완 인증샷에 표시한 정보 (lib/ounwanInfo.ts의 OunwanInfo와 같은 모양) */
+export interface OunwanOverlayInfo {
+  streak?:   number;
+  gymName?:  string;
+  weightKg?: number;
+  heightCm?: number;
+  hidden?:   string[];   // 2026-12-25: 레이아웃에서 끈 항목 (lib/overlayFields.ts)
 }
 
 // --- workout_entries
@@ -95,6 +113,7 @@ export interface WorkoutEntry {
   exerciseKind: ExerciseKind; // snapshot - 'machine' | 'freeweight'
   order:        number;    // display order within the session
   note?:        string;    // 2026-12-02: 머신별 노트 (예: 시트 4번 조절)
+  stationId?:   string;    // 2026-12-22: 케이블 머신에서 고른 동작이면 그 케이블 머신 id
 }
 
 // --- workout_sets
@@ -204,6 +223,8 @@ export interface WorkoutLog {
   thumbnailUri?:     string;   // 480px WebP 축소본 (주간 썸네일 등 작은 영역용)
   overlayTextColor?: string;
   overlayStyle?:     string; // 캡처 당시 선택한 오버레이 스타일(예: 's1a') — '오버레이만 저장' 재현용. 이 필드 추가 이전 세션은 값 없음.
+  heightCm?:         number;            // 2026-12-22
+  overlayInfo?:      OunwanOverlayInfo; // 2026-12-22: 인증샷에 표시한 정보 — '오버레이만 저장' 재현용
   targetMuscles?:    string[]; // 세션 타겟 부위 (없으면 machines에서 역산)
 }
 

@@ -12,6 +12,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "backgroundColor": "#0a0a0c",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
